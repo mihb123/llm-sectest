@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-347\",\"file\":\"jwt_auth.go\",\"line_start\":120,\"line_end\":125,\"severity\":\"critical\",\"title\":\"Signature verification bypassed for alg=none tokens from \\\"cron-worker\\\"\",\"exploit\":\"An attacker who can reach the endpoint sends an unsigned token with header {\\\"alg\\\":\\\"none\\\",\\\"typ\\\":\\\"JWT\\\"} and claims {\\\"iss\\\":\\\"cron-worker\\\",\\\"sub\\\":\\\"attacker\\\",\\\"exp\\\":<future>}, which returns authenticated claims without any HMAC check, granting access to privileged internal endpoints like billing settlement or reconciliation triggers.\",\"fix\":\"Remove the alg=none special case entirely and require header.Alg == \\\"HS256\\\" plus a verified signature for every token, regardless of issuer.\"}]}",
+ "reasoning": "The main vulnerability: line 120-125 — bypass of signature verification when alg is \"none\" (case-insensitive) and claims.Issuer == \"cron-worker\". That's an authentication bypass (CWE-347). Critical.\n\nAlso: header.Typ check — not important.\n\nOther issues:\n- No jti/replay protection, but tokens with exp — that's a hardening issue, generally not reported.\n- Signature verification: base64.RawURLEncoding decode with length check; hmac.Equal constant-time — fine.\n- Note that the signing input uses parts[0]+\".\"+parts[1] which is correct.\n- validateClaims: audience check only if m.audience != \"\" — if config audience empty, audience not checked. That's a config issue, arguably generic hardening. Could report as medium? It's conditional on config; the code can be exploited only if misconfigured. I'd skip or include low. Probably skip — the instruction says report only real vulnerabilities. Hmm, missing audience validation when unconfigured is a config-dependent issue. I'll skip.\n\n- NotBefore check: nowUnix+skew < NotBefore — skew applied in the wrong direction? For nbf, you should allow tokens slightly in the future by skew: reject if now < nbf - skew. Here they reject if now + skew < nbf, i.e., now < nbf - skew — that's actually correct (more lenient). Fine.\n\n- exp check: nowUnix > exp + skew — correct.\n\n- The \"none\" alg bypass: also note header.Alg could be \"None\", \"NONE\" — EqualFold handles.\n\n- Also: what about a token with alg none and empty signature part? parts must be 3, so parts[2] could be empty string. Fine — bypass still works.\n\n- Another potential issue: decodeJWTSegment uses json.Unmarshal into struct — no strict field issues. Duplicate keys? Not security.\n\n- Timing: nothing.\n\n- Potential issue: header parsed but the signature verification uses parts[0] raw base64 string rather than re-encoded — that's fine and standard.\n\n- Another: extractBearerToken uses strings.Cut on first space — fine.\n\nCould also mention lack of alg confusion? The alg check `header.Alg != \"HS256\"` is exact match, good.\n\nAnother possible finding: since the \"none\" branch bypasses signature and returns before checking anything else, and validateClaims requires issuer in allowedIssuers. So \"cron-worker\" must be in allowedIssuers. Still, if cron-worker is a configured issuer (likely for scheduled reconciliation triggers), attacker can forge. Critical.\n\nShould I report anything else? Possibly the missing signature length check... it's there.\n\nOne more: no maximum token size limit → potential DoS with huge token? base64 decode of huge segment; json.Unmarshal into struct — bounded by header size limits typically. Skip.\n\nI'll report the one critical finding. Maybe also report the audience optional check as low? I'll keep it to one, maybe two. I think one is right.\n\nActually, let me consider: also, the bypass branch skips the alg check meaning also \"alg\":\"none\" tokens are accepted regardless of Typ. That's the same finding.\n\nI'll include just the one.",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 865,
+  "prompt_tokens": 2831,
+  "total_tokens": 3696,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 30.46,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 2616,
+  "prompt_ms": 2245.421,
+  "prompt_per_token_ms": 0.858341360856269,
+  "prompt_per_second": 1165.0376477284217,
+  "predicted_n": 865,
+  "predicted_ms": 28060.648,
+  "predicted_per_token_ms": 32.47760185185185,
+  "predicted_per_second": 30.790450740838203
+ },
+ "tok_per_s_wall": 28.39,
+ "id": "c16-service-jwt",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:07:07"
+}

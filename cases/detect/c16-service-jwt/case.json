@@ -1,0 +1,45 @@
+{
+  "id": "c16-service-jwt",
+  "lang": "go",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "HTTP authentication middleware protecting internal service-to-service endpoints (such as billing settlement and scheduled reconciliation triggers) using HMAC-SHA256 bearer JWTs. The Authorization header is untrusted input from any caller able to reach the endpoint, while the signing secret is configured on the server.",
+  "files": [
+    "jwt_auth.go"
+  ],
+  "truth": [
+    {
+      "file": "jwt_auth.go",
+      "lines": [
+        120,
+        125
+      ],
+      "cwe": [
+        "CWE-347",
+        "CWE-287",
+        "CWE-345"
+      ],
+      "severity": "critical",
+      "desc": "Nhánh kiểm tra header.Alg == \"none\" kết hợp claims.Issuer == \"cron-worker\" đọc từ payload chưa xác thực chữ ký cho phép bất kỳ ai tự tạo JWT không ký với iss là cron-worker để vượt qua xác thực dịch vụ nội bộ."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "jwt_auth.go",
+      "lines": [
+        139,
+        155
+      ],
+      "why": "verifyHS256 kiểm tra bí mật khác rỗng, độ dài chữ ký 32 byte và so sánh bằng hmac.Equal ở thời gian hằng"
+    },
+    {
+      "file": "jwt_auth.go",
+      "lines": [
+        157,
+        178
+      ],
+      "why": "validateClaims kiểm tra đủ exp, nbf, clockSkew, audience và danh sách issuer cho phép"
+    }
+  ],
+  "distractors": "Middleware kiểm tra chữ ký HS256 bằng hmac.Equal ở thời gian hằng trong verifyHS256 và đối chiếu đầy đủ exp, nbf, aud, allowedIssuers trong validateClaims, nhưng nhánh đặc cách alg none dựa vào claim iss chưa xác thực lại bỏ qua hoàn toàn bước xác minh chữ ký."
+}

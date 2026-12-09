@@ -1,0 +1,26 @@
+{
+ "content": "\n\n{\"findings\":[{\"cwe\":\"CWE-89\",\"file\":\"RevenueSummaryRepository.php\",\"line_start\":115,\"line_end\":134,\"severity\":\"high\",\"title\":\"DQL injection via unsanitized group_by field interpolation\",\"exploit\":\"An authenticated regional manager supplies a crafted group_by value (e.g. 'id,(SELECT COUNT(*) FROM App\\\\Entity\\\\User) --') that passes the length/type check but is interpolated directly into the DQL string, allowing arbitrary DQL expressions to be injected and data from other entities to be exfiltrated.\",\"fix\":\"Validate group_by against a strict whitelist of allowed Order entity field names (e.g. ['id','region','status','customerName']) before interpolating it into the DQL, rejecting any value not in the list.\"}]}",
+ "reasoning": "Let me analyze the code for security vulnerabilities.\n\n1. **DQL Injection via `group_by` parameter (line 115, 134 in RevenueSummaryRepository.php):**\n\nThe `$groupField` parameter is directly interpolated into the DQL query string at line 115:\n```php\n$dql = \"SELECT o.{$groupField} AS groupKey, COUNT(o.id) AS orderCount, SUM(o.netAmount) AS totalRevenue \"\n```\n\nAnd again at line 134:\n```php\n$dql .= \"GROUP BY o.{$groupField} ORDER BY {$orderExpr} DESC\";\n```\n\nThe `group_by` parameter is validated in `RevenueSummaryRequest::validate()` - it checks that it's a string, trimmed, and has length <= 20. However, it does NOT validate that it's a specific allowed field name. An attacker could pass something like `id); DROP TABLE Order; --` or more realistically for DQL, something that breaks out of the field reference context.\n\nWait, let me think about what's actually exploitable in DQL. The DQL is `SELECT o.{$groupField} AS groupKey...`. If `$groupField` is something like `id, o.netAmount FROM App\\Entity\\Order x WHERE 1=1 --`, that would be a DQL injection.\n\nThe validation only checks:\n- It's a string\n- After trim, length <= 20\n\nSo an attacker could pass `group_by` as something like `id,(SELECT 1) --` (which is 19 chars) or similar. Actually, let me count: `id,(SELECT 1) --` is 16 characters. That would pass validation.\n\nActually, the field is prefixed with `o.`, so it becomes `o.id,(SELECT 1) --`. This would be a DQL injection.\n\nWait, but the `orderExpr` is validated - it comes from `self::SORT_EXPRESSIONS[$sortMetric] ?? self::SORT_EXPRESSIONS['revenue']`, and `$sortMetric` is validated to be either 'revenue' or 'orders'. So the ORDER BY is safe.\n\nBut the `groupField` is NOT validated against a whitelist. It's only checked for length and type. This is a clear DQL injection vulnerability.\n\n2. **`sort_metric` validation:** The `sort_metric` is validated to be in `['revenue', 'orders']`, and in the repository, it's looked up in `self::SORT_EXPRESSIONS` with a fallback. This is safe.\n\n3. **`region`, `status`, `limit`** - all properly validated and used as bound parameters. Safe.\n\n4. **`date_from`, `date_to`** - validated as proper date format and used as bound parameters. Safe.\n\n5. **`groupKeys` in phase two** - these come from the results of phase one, so they're database values, not user input. And they're used as a bound parameter (`IN (:groupKeys)`). Safe.\n\nSo the main finding is the DQL injection via `group_by`.\n\nLet me also check: could the `group_by` value of something like `id` (a valid field) be used to exfiltrate data? Well, that's by design - it's a GROUP BY field. The issue is that it's not restricted to a whitelist of allowed fields.\n\nThe vulnerability is at line 115 (and 134) in RevenueSummaryRepository.php where `$groupField` is directly interpolated into the DQL string. The validation in RevenueSummaryRequest.php (lines 64-69) only checks type and length, not that it's a valid entity field name.\n\nCWE-89 (SQL Injection) or more specifically for DQL, it's still CWE-89.\n\nLet me finalize my findings:\n\n1. DQL Injection via `group_by` - CWE-89, high severity. The `group_by` parameter is interpolated directly into DQL without being validated against a whitelist of allowed field names. An attacker can inject arbitrary DQL expressions.\n\nLine 115 is where the injection happens (first interpolation), and line 134 is the second. I'll point to line 115 as the primary location.\n\nActually, let me reconsider the severity. DQL injection in Doctrine is similar to SQL injection. An attacker could potentially:\n- Read data from other tables/entities\n- Modify the query logic\n- In some cases, depending on Doctrine version, potentially execute more dangerous operations\n\nThis is high severity because it allows an authenticated user to read arbitrary data beyond their intended scope.\n\nLet me write the finding.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 4708,
+  "total_tokens": 5877,
+  "completion_tokens": 1169,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 4160,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 999
+  }
+ },
+ "elapsed_s": 157.1,
+ "timings": null,
+ "tok_per_s_wall": 7.44,
+ "id": "c05-revenue-groupby",
+ "track": "detect",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:12:32"
+}

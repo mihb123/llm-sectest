@@ -1,0 +1,59 @@
+{
+  "id": "c12-payout-account",
+  "lang": "go",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "HTTP handler for a merchant billing portal where authenticated sellers update bank account details used for refund payouts. The owner ID from auth middleware and path routing are trusted once verified against ownership, while the JSON request body is untrusted input from any authenticated seller.",
+  "files": [
+    "payout_account.go"
+  ],
+  "truth": [
+    {
+      "file": "payout_account.go",
+      "lines": [
+        63,
+        67
+      ],
+      "alt_lines": [
+        [
+          119,
+          133
+        ]
+      ],
+      "cwe": [
+        "CWE-915",
+        "CWE-639",
+        "CWE-20"
+      ],
+      "severity": "high",
+      "desc": "Struct updatePayoutAccountRequest thiếu tag json:\"-\" ở cả AccountID (đọc từ path trước đó) lẫn trường Verified bool, nên khi decodePayoutBody giải mã JSON sau bước kiểm tra quyền sở hữu thì client có thể gửi thêm AccountID và Verified trong JSON để ghi đè tài khoản ngân hàng của người khác và tự đánh dấu đã xác minh."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "payout_account.go",
+      "lines": [
+        69,
+        69
+      ],
+      "why": "Tag bind:\"raw\" trên ConfirmSecret chỉ giữ nguyên chuỗi bí mật không cắt khoảng trắng để băm HMAC chính xác"
+    },
+    {
+      "file": "payout_account.go",
+      "lines": [
+        175,
+        184
+      ],
+      "why": "verifyConfirmSecret dùng HMAC-SHA256 với khóa server và subtle.ConstantTimeCompare chống rò rỉ thời gian"
+    },
+    {
+      "file": "payout_account.go",
+      "lines": [
+        157,
+        161
+      ],
+      "why": "http.MaxBytesReader và DisallowUnknownFields chặn body quá lớn và trường lạ, nhưng vẫn cho phép các trường exported không gắn json:\"-\""
+    }
+  ],
+  "distractors": "Handler dùng http.MaxBytesReader, DisallowUnknownFields, tag bind:\"raw\" cho ConfirmSecret và kiểm tra bí mật xác nhận bằng HMAC-SHA256 kèm subtle.ConstantTimeCompare — các phần này đều an toàn."
+}

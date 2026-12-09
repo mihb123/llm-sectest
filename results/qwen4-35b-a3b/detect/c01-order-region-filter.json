@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-863\",\"file\":\"OrderRepository.php\",\"line_start\":150,\"line_end\":152,\"severity\":\"high\",\"title\":\"OR'd keyword predicate bypasses region lock and soft-delete filter\",\"exploit\":\"A region-locked staff member passes `keyword=<another region's order code or customer phone>`; because the keyword predicates are appended with `orWhere` instead of being grouped, the generated DQL becomes `(deletedAt IS NULL AND region = :lockedRegion AND ...) OR customerPhone LIKE :keyword`, so matching orders from other regions (and soft-deleted orders) are returned in the listing, count, and status summary.\",\"fix\":\"Group the two keyword predicates in an explicit OR expression, e.g. `$qb->andWhere($qb->expr()->orX($qb->expr()->like('o.orderCode', ':keyword'), $qb->expr()->like('o.customerPhone', ':keyword')))`, so the region and deletedAt conditions still apply.\"}]}",
+ "reasoning": "We need to find real vulnerabilities.\n\nKey issue: lines 150-152: `orWhere` breaks the region/tenant restriction. The keyword condition uses `orWhere` which is added to the whole query as an OR, so any order matching keyword bypasses the lockedRegion restriction (and deletedAt restriction). That's a broken access control / IDOR — CWE-863 (or CWE-697 incorrect comparison). The attacker supplies keyword matching a customer phone/order code from another region and gets their data despite lockedRegion. This is the main finding: lines 150-152.\n\nActually let's think: the QueryBuilder builds: WHERE o.deletedAt IS NULL AND o.region = :lockedRegion AND ... AND (o.orderCode LIKE :keyword) OR (o.customerPhone LIKE :keyword). Due to precedence (AND binds tighter than OR), the whole OR clause is: (all filters) OR (customerPhone LIKE). So an attacker searching a customer phone from another region gets that order returned, leaking cross-region data. Also soft-deleted orders leak. Severity: high. CWE-863 Incorrect Authorization. Or CWE-697.\n\nSecond potential: escaping LIKE wildcards with addcslashes('%_\\\\') — Doctrine DQL LIKE without ESCAPE clause. In DQL, LIKE supports ESCAPE. Without explicit ESCAPE, backslash is often treated as default escape in SQL (MySQL). But addcslashes escapes with backslash for `%`, `_`, and `\\`. In DQL, backslash... Actually Doctrine doesn't add ESCAPE by default; the DB default escape char. This is a minor wildcard injection, not a security vuln really (just search semantics). Also the `%keyword%` wrapping. Not really a security vulnerability. Could be considered low. I'd skip.\n\nThird: `$limit = max(1, min(100, (int)...))` fine. `$offset` fine.\n\nFourth: countFiltered selects COUNT(o.id) — fine.\n\nFifth: sort whitelist fine.\n\nSixth: summarizeByStatus removes status filter — intentional.\n\nSeventh: In findPaginated, `select('o','w')` with leftJoin — no issue.\n\nEighth: date filters use parameter binding — fine.\n\nNinth: `strtoupper(trim(...))` fine.\n\nAnother: the region filter — if lockedRegion is null/empty, user-supplied region accepted; that's by design (admin).\n\nAlso possible: `$filters['page']` cast to int — huge page -> offset overflow? Not security.\n\nAnother consideration: In applyFilters, the keyword branch also ignores `deletedAt` due to OR — soft deleted records leaked. Same finding.\n\nIs there an issue with the LIKE parameter reused for two orWhere? No.\n\nSo one finding. Maybe also mention that OR bypass applies to status filter too — same.\n\nShould I report the LIKE wildcard escape issue? It's not exploitable meaningfully. Skip.\n\nMaybe also: `addcslashes` escaping does not include ESCAPE clause so `%` escaping may not work — no security impact.\n\nI'll report one finding, maybe a second one about soft-delete bypass as part of same. Keep single.\n\nSeverity: high. File OrderRepository.php lines 150-152.\n\nAlso consider: `orWhere` also bypasses in countFiltered and summarizeByStatus — same lines.\n\nProvide fix: group the keyword conditions with `$qb->andWhere($qb->expr()->orX(...))`.\n\nOutput JSON only.",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 954,
+  "prompt_tokens": 2821,
+  "total_tokens": 3775,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "elapsed_s": 35.14,
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 2821,
+  "prompt_ms": 4171.11,
+  "prompt_per_token_ms": 1.4785926976249555,
+  "prompt_per_second": 676.3187736597692,
+  "predicted_n": 954,
+  "predicted_ms": 30272.04,
+  "predicted_per_token_ms": 31.764994753410285,
+  "predicted_per_second": 31.481195188695576
+ },
+ "tok_per_s_wall": 27.15,
+ "id": "c01-order-region-filter",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:00:31"
+}

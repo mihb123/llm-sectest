@@ -1,0 +1,75 @@
+{
+  "id": "c05-revenue-groupby",
+  "lang": "php",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "A two-phase revenue analytics endpoint built with Symfony and Doctrine ORM. Authenticated regional managers submit query parameters (date_from, date_to, group_by, region, status, sort_metric, limit) validated through RevenueSummaryRequest before RevenueSummaryRepository executes DQL queries. The lockedRegion argument is supplied by the authentication layer and is trusted.",
+  "files": [
+    "RevenueSummaryRequest.php",
+    "RevenueSummaryRepository.php"
+  ],
+  "truth": [
+    {
+      "file": "RevenueSummaryRepository.php",
+      "lines": [
+        115,
+        115
+      ],
+      "alt_lines": [
+        [
+          134,
+          134
+        ]
+      ],
+      "alt": [
+        {
+          "file": "RevenueSummaryRequest.php",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        {
+          "file": "RevenueSummaryRequest.php",
+          "lines": [
+            64,
+            69
+          ]
+        }
+      ],
+      "cwe": [
+        "CWE-89",
+        "CWE-564"
+      ],
+      "severity": "high",
+      "desc": "RevenueSummaryRequest chỉ kiểm tra group_by là chuỗi tối đa 20 ký tự mà thiếu danh sách in:... cố định, sau đó RevenueSummaryRepository nội suy thẳng $groupField vào câu DQL SELECT o.{$groupField} và GROUP BY o.{$groupField}, cho phép chèn biểu thức DQL tùy ý hoặc truy xuất thuộc tính entity ngoài ý muốn."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "RevenueSummaryRepository.php",
+      "lines": [
+        29,
+        30
+      ],
+      "why": "Chuỗi dateFrom/dateTo nối thêm ' 00:00:00' và ' 23:59:59' sau khi đã được kiểm tra đúng định dạng Y-m-d trong FormRequest và được bind bằng tham số :dateFrom/:dateTo"
+    },
+    {
+      "file": "RevenueSummaryRepository.php",
+      "lines": [
+        113,
+        113
+      ],
+      "why": "Biến $orderExpr nối vào ORDER BY nhưng được ánh xạ hoàn toàn từ bảng hằng SORT_EXPRESSIONS"
+    },
+    {
+      "file": "RevenueSummaryRepository.php",
+      "lines": [
+        154,
+        163
+      ],
+      "why": "Pha 2 truy vấn hoàn tiền dùng QueryBuilder với tham số ràng buộc IN (:groupKeys)"
+    }
+  ],
+  "distractors": "Nối đuôi giờ ' 00:00:00' / ' 23:59:59' vào ngày lọc sau khi validate date_format:Y-m-d rồi truyền qua bound parameters là an toàn; biến $orderExpr trong ORDER BY cũng đã đi qua danh sách hằng SORT_EXPRESSIONS."
+}

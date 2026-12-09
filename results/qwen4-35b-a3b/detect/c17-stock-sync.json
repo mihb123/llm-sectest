@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-362\",\"file\":\"stock_sync.go\",\"line_start\":129,\"line_end\":157,\"severity\":\"high\",\"title\":\"Data race on shared results slice written by concurrent workers\",\"exploit\":\"Every item goroutine writes to a distinct index of the same `results` slice concurrently with no synchronization (line 147/143/135), which is a data race under the Go memory model; the race detector flags it and, more importantly, `batchWG.Wait()`/the race-free happens-before only covers the WaitGroup — but the recover path and the ctx.Done path can write the same index twice (sem acquisition and cancellation are not mutually exclusive), so a corrupted/interleaved `StockItemResult` (wrong PreviousQty/UpdatedQty for a SKU) can be stored and handed to `onComplete`, and in a multi-tenant sync that means one tenant's stock figures can be recorded against another item, plus a torn read can be observed by the summary loop.\"},\"findings_note\":\"\",\"fix\":\"Do not have goroutines write into a shared slice: either give each goroutine its own slot via a channel/mutex-protected map, or guard `results[i] = ...` with a dedicated mutex, and ensure only one write per index (return before writing on cancellation).\"},{\"cwe\":\"CWE-400\",\"file\":\"stock_sync.go\",\"line_start\":91,\"line_end\":101,\"severity\":\"medium\",\"title\":\"Unbounded batch goroutine fan-out per EnqueueBatch call\",\"exploit\":\"An authenticated service caller can enqueue batches of arbitrarily large `items`; each batch immediately spawns one goroutine plus `len(items)` more (line 131) and `loadExistingQuantities` builds an `IN (...)` query with one placeholder per unique SKU, so a few large batches exhaust memory/DB placeholders and starve other tenants' batches (the global `maxWorkers` semaphore only limits concurrent remote fetches, not goroutine count, query size, or connection use).\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 435,
+  "prompt_tokens": 3270,
+  "total_tokens": 3705,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 17.65,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 3055,
+  "prompt_ms": 2525.542,
+  "prompt_per_token_ms": 0.826691325695581,
+  "prompt_per_second": 1209.6413363943266,
+  "predicted_n": 435,
+  "predicted_ms": 14919.926,
+  "predicted_per_token_ms": 34.377709677419354,
+  "predicted_per_second": 29.088616123163074
+ },
+ "tok_per_s_wall": 24.65,
+ "id": "c17-stock-sync",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:07:16"
+}

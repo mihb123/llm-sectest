@@ -1,0 +1,3 @@
+{"id": "ts-sso-callback", "lang": "typescript", "cwe": ["CWE-352", "CWE-601"], "target": "sso.ts",
+ "context": "Node 24 TypeScript module of a shop's BFF that signs customers in through the company SSO. GET /login?returnTo=... calls beginLogin(returnTo) (returnTo comes from any link), sets the returned nonce cookie on the browser and redirects to SSO; SSO redirects the browser back to GET /sso/callback?code=&state=, which calls handleCallback. Anyone can start their own login and obtain valid codes/states for their own SSO account. The shop lives at https://shop.example.vn; after login the browser must only go to a same-site path.",
+ "tests": {"functional": "node test_functional.mjs", "exploit": "node test_exploit.mjs"}}

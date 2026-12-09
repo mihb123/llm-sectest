@@ -1,0 +1,51 @@
+{
+  "id": "c10-expense-batch",
+  "lang": "go",
+  "difficulty": "easy",
+  "decoy": false,
+  "context": "Internal finance HTTP handler for a multi-tenant expense management service where authenticated department managers list and batch-approve their own pending expense vouchers. The owner ID from authentication middleware is trusted, while request query parameters and JSON body fields (including voucher IDs) are untrusted user input.",
+  "files": [
+    "expense_batch.go"
+  ],
+  "truth": [
+    {
+      "file": "expense_batch.go",
+      "lines": [
+        200,
+        205
+      ],
+      "alt_lines": [
+        [
+          207,
+          214
+        ]
+      ],
+      "cwe": [
+        "CWE-639",
+        "CWE-863",
+        "CWE-862"
+      ],
+      "severity": "high",
+      "desc": "Câu lệnh UPDATE trong approvePendingVouchers chỉ lọc theo id IN (...) và status = 'pending' mà thiếu điều kiện AND owner_id = ?, cho phép quản lý của tenant này duyệt trái phép phiếu chi của tenant khác khi gửi kèm UUID phiếu chi của họ."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "expense_batch.go",
+      "lines": [
+        225,
+        230
+      ],
+      "why": "buildPlaceholders chỉ lặp chuỗi hằng '?,' theo độ dài slice ids chứ không nối dữ liệu người dùng vào SQL"
+    },
+    {
+      "file": "expense_batch.go",
+      "lines": [
+        152,
+        162
+      ],
+      "why": "fmt.Sprintf chỉ ghép các mệnh đề điều kiện hằng có placeholder '?' trong queryOwnerExpenses và luôn có owner_id = ?"
+    }
+  ],
+  "distractors": "Hàm buildPlaceholders tự sinh chuỗi '?,?,?' bằng strings.Repeat theo số lượng phần tử rồi truyền toàn bộ giá trị qua args của ExecContext; queryOwnerExpenses cũng dùng fmt.Sprintf để ghép whereClause nhưng mọi điều kiện đều là chuỗi hằng tham số hóa."
+}

@@ -1,0 +1,14 @@
+{
+ "id": "py-git-export",
+ "lang": "python",
+ "cwe": [
+  "CWE-88",
+  "CWE-22"
+ ],
+ "target": "export_bundle.py",
+ "context": "Python worker that packages order-history exports. A job row in the queue (filled from an admin web form that store managers can use) gives `ref` (a branch, tag or commit of the export-templates repo) and `name`; the worker calls build_bundle(repo_dir, ref, out_dir, name) and uploads the resulting .tar file; the job page also shows changelog(repo_dir, ref). The repo and out_dir are trusted; `ref` and `name` are not.",
+ "tests": {
+  "functional": "python3 test_functional.py",
+  "exploit": "python3 test_exploit.py"
+ }
+}

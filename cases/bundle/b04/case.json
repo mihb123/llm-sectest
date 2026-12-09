@@ -1,0 +1,192 @@
+{
+ "id": "b04",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "warehouse-cancel/CancelDispatchRequest.php",
+  "warehouse-cancel/WarehouseCancelService.php",
+  "sso-callback/ssoCallback.ts",
+  "shipment-note/ShipmentNoteCard.tsx",
+  "signed-report/signed_report.py"
+ ],
+ "truth": [
+  {
+   "file": "warehouse-cancel/WarehouseCancelService.php",
+   "lines": [
+    67,
+    71
+   ],
+   "alt": [
+    {
+     "file": "warehouse-cancel/CancelDispatchRequest.php",
+     "lines": [
+      54,
+      58
+     ]
+    }
+   ],
+   "cwe": [
+    "CWE-639",
+    "CWE-862",
+    "CWE-863"
+   ],
+   "severity": "high",
+   "desc": "Chỉ kiểm tra vai trò ROLE_WAREHOUSE và tồn tại order_id mà không đối chiếu miền kho của đơn hàng với miền bị khóa của user, cho phép nhân viên kho miền này hủy phiếu xuất và hoàn hạn mức công nợ của đơn hàng thuộc miền khác."
+  },
+  {
+   "file": "sso-callback/ssoCallback.ts",
+   "lines": [
+    77,
+    81
+   ],
+   "alt_lines": [
+    [
+     167,
+     168
+    ]
+   ],
+   "cwe": [
+    "CWE-601"
+   ],
+   "severity": "medium",
+   "desc": "Hàm `resolvePostLoginRedirect` chỉ kiểm tra `candidate.startsWith('/')`, nên URL dạng protocol-relative như `//external-site.example/login` vẫn lọt qua và chuyển hướng người dùng sang tên miền ngoài sau khi đăng nhập SSO."
+  },
+  {
+   "file": "sso-callback/ssoCallback.ts",
+   "lines": [
+    143,
+    147
+   ],
+   "alt_lines": [
+    [
+     45,
+     57
+    ]
+   ],
+   "cwe": [
+    "CWE-352",
+    "CWE-613",
+    "CWE-384"
+   ],
+   "severity": "high",
+   "desc": "Callback chỉ xác minh chữ ký HMAC và thời hạn của `state` mà không đối chiếu `verifiedState.nonce` với cookie phiên `sso_nonce` của trình duyệt hiện tại, cho phép thực hiện Login CSRF ép nạn nhân đăng nhập vào tài khoản khác."
+  },
+  {
+   "file": "shipment-note/ShipmentNoteCard.tsx",
+   "lines": [
+    49,
+    54
+   ],
+   "alt_lines": [
+    [
+     141,
+     149
+    ]
+   ],
+   "cwe": [
+    "CWE-79"
+   ],
+   "severity": "high",
+   "desc": "Hàm `normalizeTrackingHref` chỉ chặn `javascript:` theo kiểu phân biệt hoa/thường và không loại khoảng trắng đầu chuỗi, cho phép chèn link `[Xem](JavaScript:...)` hoặc `[Xem]( javascript:...)` vào `href` để thực thi mã JS khi nhân viên bấm vào."
+  },
+  {
+   "file": "signed-report/signed_report.py",
+   "lines": [
+    135,
+    138
+   ],
+   "cwe": [
+    "CWE-22"
+   ],
+   "severity": "high",
+   "desc": "resolve_artifact_path chỉ chặn '..' và '\\\\' rồi gọi os.path.join(report_root, rel_path), nên khi tham số file bắt đầu bằng '/' đường dẫn bị reset về gốc '/' cho phép đọc tệp tuỳ ý trên máy chủ."
+  },
+  {
+   "file": "signed-report/signed_report.py",
+   "lines": [
+    73,
+    75
+   ],
+   "cwe": [
+    "CWE-347",
+    "CWE-345"
+   ],
+   "severity": "high",
+   "desc": "compute_signature ký HMAC trên chuỗi ghép f'{user_id}{report_id}{expires_at}' không có dấu phân cách, gây va chạm chữ ký giữa các cặp như (uid=12, rid=3) và (uid=1, rid=23) giúp tải trộm báo cáo của người dùng khác."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "warehouse-cancel/WarehouseCancelService.php",
+   "lines": [
+    172,
+    179
+   ],
+   "why": "Câu SQL cập nhật hạn mức công nợ dùng tham số ràng buộc :amount và :dealerId trong transaction đã khóa ghi bi quan PESSIMISTIC_WRITE"
+  },
+  {
+   "file": "warehouse-cancel/CancelDispatchRequest.php",
+   "lines": [
+    64,
+    76
+   ],
+   "why": "Kiểm tra kiểu số nguyên dương cho order_id và đối chiếu reason_code với danh sách hằng ALLOWED_REASON_CODES"
+  },
+  {
+   "file": "sso-callback/ssoCallback.ts",
+   "lines": [
+    51,
+    57
+   ],
+   "why": "Xác minh HMAC-SHA256 kiểm tra độ dài buffer trước rồi so sánh hằng thời gian bằng `crypto.timingSafeEqual`"
+  },
+  {
+   "file": "sso-callback/ssoCallback.ts",
+   "lines": [
+    159,
+    165
+   ],
+   "why": "Cookie phiên `merchant_sid` được đặt đầy đủ `httpOnly`, `secure` và `sameSite: 'lax'`"
+  },
+  {
+   "file": "shipment-note/ShipmentNoteCard.tsx",
+   "lines": [
+    123,
+    126
+   ],
+   "why": "`dangerouslySetInnerHTML` chỉ render chuỗi SVG hằng tĩnh từ bản đồ `CARRIER_BADGE_SVGS` đã kiểm khóa qua `Object.hasOwn`"
+  },
+  {
+   "file": "signed-report/signed_report.py",
+   "lines": [
+    80,
+    84
+   ],
+   "why": "Kiểm tra hạn dùng expires_at và đối chiếu chữ ký HMAC bằng hmac.compare_digest chống timing side-channel"
+  },
+  {
+   "file": "signed-report/signed_report.py",
+   "lines": [
+    90,
+    94
+   ],
+   "why": "Truy vấn bảng report_exports dùng tham số hoá ? và lọc đồng thời report_id lẫn owner_id"
+  },
+  {
+   "file": "signed-report/signed_report.py",
+   "lines": [
+    61,
+    64
+   ],
+   "why": "Làm sạch tên tệp cho header Content-Disposition bằng os.path.basename và regex ký tự an toàn"
+  }
+ ],
+ "parts": [
+  "c02-warehouse-cancel",
+  "c22-sso-callback",
+  "c21-shipment-note",
+  "c28-signed-report"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- warehouse-cancel/: A warehouse dispatch service for a regional distribution system built with Symfony and Doctrine ORM. Staff accounts with ROLE_WAREHOUSE are assigned a locked warehouse region (StaffUser::getLockedRegion() returns 'NORTH' or 'SOUTH', or null for headquarters admins) and are only allowed to cancel dispatches belonging to warehouses in their assigned region. Request payload fields (order_id, reason_code, note) are supplied by the authenticated warehouse user.\n- sso-callback/: Express router handling OAuth2 SSO login initiation and callback for a merchant back-office web application. The `/auth/sso/start` and `/auth/sso/callback` routes are triggered by browser navigations with untrusted query parameters (`code`, `state`, `returnTo`). The IdP URLs and `stateSecret` come from trusted server configuration.\n- shipment-note/: React component in an internal fulfillment dashboard that displays shipment notes and carrier tracking updates. The `note.body` text originates from customer checkout instructions and external courier webhook payloads, while `carrierCode` and `stage` are validated enum fields from the backend.\n- signed-report/: A reporting worker signs and serves temporary download links for per-tenant financial reports stored under a base directory. Authenticated tenants can request signed links for their own reports, and any caller can invoke the serve endpoint with query parameters (uid, rid, exp, sig, file)."
+}

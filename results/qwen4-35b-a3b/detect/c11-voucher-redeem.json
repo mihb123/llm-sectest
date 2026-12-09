@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-362\",\"file\":\"wallet_repo.go\",\"line_start\":98,\"line_end\":114,\"severity\":\"high\",\"title\":\"Wallet point deduction is not atomic (no balance guard)\",\"exploit\":\"By firing many concurrent redemption requests for the same owner, all transactions read the same pre-deduction balance and each unconditional `points = points - ?` UPDATE succeeds, driving the wallet to a negative balance and yielding far more vouchers than the customer's points allow.\",\"fix\":\"Make the UPDATE conditional and check its effect, e.g. `UPDATE loyalty_wallets SET points = points - ? WHERE owner_id = ? AND points >= ?`, returning an error when RowsAffected is 0 (or use SELECT ... FOR UPDATE inside the transaction).\"},{\"cwe\":\"CWE-362\",\"file\":\"voucher_redeem.go\",\"line_start\":95,\"line_end\":117,\"severity\":\"high\",\"title\":\"TOCTOU race on campaign stock lets limited vouchers be over-issued\",\"exploit\":\"Concurrent redemption requests all observe `camp.RemainingQty > 0` before any transaction commits, and each unconditionally decrements `remaining_qty`, so the campaign issues more vouchers than its limited stock (and remaining_qty goes negative).\",\"fix\":\"Re-check and decrement stock atomically inside the transaction, e.g. `UPDATE voucher_campaigns SET remaining_qty = remaining_qty - 1 WHERE id = ? AND remaining_qty > 0` (plus an active-window predicate), and abort when RowsAffected is 0.\"},{\"cwe\":\"CWE-367\",\"file\":\"wallet_repo.go\",\"line_start\":117,\"line_end\":135,\"severity\":\"medium\",\"title\":\"Stock decrement only checks row existence, not remaining quantity\",\"exploit\":\"An attacker issuing enough parallel redemptions after stock reaches zero still gets successful decrements because the query only fails when no campaign row matches, so limited-quantity vouchers continue to be granted past exhaustion.\",\"fix\":\"Add `AND remaining_qty > 0` to the WHERE clause (and the campaign window/cost conditions) and treat RowsAffected == 0 as out-of-stock.\"},{\"cwe\":\"CWE-330\",\"file\":\"voucher_redeem.go\",\"line_start\":170,\"line_end\":179,\"severity\":\"medium\",\"title\":\"Voucher codes use only 48 bits of entropy\",\"exploit\":\"Because each redemption exposes only a prefix plus 12 hex characters, an attacker who can obtain/observe a few codes can brute-force the small keyspace to guess other customers' unredeemed discount voucher codes.\",\"fix\":\"Use at least 128 bits of random data (16 bytes) per voucher code, or issue codes from a server-side pre-generated, uniqueness-constrained pool.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 587,
+  "prompt_tokens": 4456,
+  "total_tokens": 5043,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 27.65,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 4241,
+  "prompt_ms": 5578.207,
+  "prompt_per_token_ms": 1.3153046451308654,
+  "prompt_per_second": 760.280140195586,
+  "predicted_n": 587,
+  "predicted_ms": 21886.501,
+  "predicted_per_token_ms": 37.34897781569966,
+  "predicted_per_second": 26.774494470358693
+ },
+ "tok_per_s_wall": 21.23,
+ "id": "c11-voucher-redeem",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:04:46"
+}

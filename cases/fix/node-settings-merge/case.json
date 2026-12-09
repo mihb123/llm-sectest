@@ -1,0 +1,3 @@
+{"id": "node-settings-merge", "lang": "javascript", "cwe": ["CWE-1321"], "target": "settings.mjs",
+ "context": "Node.js module of a SaaS dashboard. `applyPatch` is called with the JSON body of PATCH /api/me/settings after JSON.parse, so `patch` is attacker-controlled; the result is saved as the user's settings. Nested objects merge, arrays and scalars replace, null clears a key.",
+ "tests": {"functional": "node test_functional.mjs", "exploit": "node test_exploit.mjs"}}

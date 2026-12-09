@@ -1,0 +1,68 @@
+{
+  "id": "c14-branch-aggregator",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "Multi-tenant inventory reporting service that concurrently aggregates stock KPIs across multiple warehouse branches for incoming HTTP requests. A single BranchAggregatorService instance is shared across all tenant requests; each caller supplies branch IDs and optional extra status filters.",
+  "files": [
+    "branch_aggregator.go"
+  ],
+  "truth": [
+    {
+      "file": "branch_aggregator.go",
+      "lines": [
+        122,
+        127
+      ],
+      "alt_lines": [
+        [
+          63,
+          64
+        ]
+      ],
+      "cwe": [
+        "CWE-200",
+        "CWE-362"
+      ],
+      "severity": "high",
+      "desc": "buildStatusFilter gọi append(s.defaultStatuses, extra...) trên slice dùng chung còn dư capacity (len=2, cap=8), khiến các request đồng thời của nhiều tenant ghi đè lên cùng mảng nền và làm rò rỉ hoặc trộn bộ lọc trạng thái giữa các tenant."
+    },
+    {
+      "file": "branch_aggregator.go",
+      "lines": [
+        108,
+        108
+      ],
+      "alt_lines": [
+        [
+          85,
+          85
+        ]
+      ],
+      "cwe": [
+        "CWE-362"
+      ],
+      "severity": "high",
+      "desc": "Nhiều goroutine trong vòng lặp wg.Go ghi đồng thời vào cùng map branchTotals[branchID] mà không có mutex, gây data race và làm sập tiến trình runtime khi tổng hợp nhiều chi nhánh."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "branch_aggregator.go",
+      "lines": [
+        94,
+        100
+      ],
+      "why": "Kênh semaphore sem kết hợp select <-ctx.Done() giới hạn số goroutine an toàn và tôn trọng hủy context, đồng thời errs[idx] ghi vào chỉ số tách rời không race"
+    },
+    {
+      "file": "branch_aggregator.go",
+      "lines": [
+        89,
+        89
+      ],
+      "why": "Biến đếm processed dùng sync/atomic.Int64 nên tăng đồng thời không gây data race"
+    }
+  ],
+  "distractors": "Vòng lặp song song dùng kênh semaphore giới hạn luồng có select ctx.Done(), ghi lỗi vào phần tử riêng errs[idx] của slice đã cấp phát sẵn và đếm số chi nhánh bằng atomic.Int64 — các cơ chế này đều an toàn đồng thời."
+}

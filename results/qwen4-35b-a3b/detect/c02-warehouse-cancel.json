@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-863\",\"file\":\"WarehouseCancelService.php\",\"line_start\":67,\"line_end\":111,\"severity\":\"high\",\"title\":\"Missing warehouse-region authorization check (IDOR on cancel)\",\"exploit\":\"An authenticated ROLE_WAREHOUSE user bound to the NORTH region submits any order_id belonging to a SOUTH warehouse and the service locks, cancels the dispatch, and releases dealer credit without ever comparing the order's warehouse region to StaffUser::getLockedRegion().\",\"fix\":\"After loading the Order/DispatchNote, compare $order->getWarehouse()->getRegion() with $actor->getLockedRegion() (when non-null) and roll back with a 'forbidden' response on mismatch.\"},{\"cwe\":\"CWE-636\",\"file\":\"CancelDispatchRequest.php\",\"line_start\":54,\"line_end\":58,\"severity\":\"medium\",\"title\":\"authorize() checks roles only, never the locked region or per-resource permission\",\"exploit\":\"The request object's authorization decision is purely role-based, so it grants access for every order in the system regardless of the staff account's assigned region, leaving the region restriction unenforced end to end.\",\"fix\":\"Have authorize() accept the target Order/DispatchNote and enforce that the actor's locked region matches the order's warehouse region.\"},{\"cwe\":\"CWE-20\",\"file\":\"CancelDispatchRequest.php\",\"line_start\":64,\"line_end\":69,\"severity\":\"medium\",\"title\":\"Order existence check is not region-scoped, enabling order ID enumeration\",\"exploit\":\"A warehouse user can iterate order_id values and use the distinct 'not found' vs. region-invalid/success responses to enumerate every order in other regions before the missing authorization check would have blocked it.\",\"fix\":\"Scope the existence lookup to warehouses in the actor's locked region and return an identical not-found response for out-of-region orders.\"}]",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 396,
+  "prompt_tokens": 3737,
+  "total_tokens": 4133,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 17.8,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 3522,
+  "prompt_ms": 4976.014,
+  "prompt_per_token_ms": 1.4128375922771153,
+  "prompt_per_second": 707.7954362668594,
+  "predicted_n": 396,
+  "predicted_ms": 12629.936,
+  "predicted_per_token_ms": 31.97452151898734,
+  "predicted_per_second": 31.274901155476957
+ },
+ "tok_per_s_wall": 22.24,
+ "id": "c02-warehouse-cancel",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:00:49"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "c06-payment-webhook",
+  "lang": "php",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "A publicly reachable Symfony webhook endpoint that receives bank transfer receipt notifications and reconciles pending payment intents in Doctrine DBAL. Any external HTTP client on the internet can send POST requests with arbitrary headers and JSON bodies; legitimate bank gateway requests are expected to be authenticated with an HMAC-SHA256 signature computed using webhookSecret.",
+  "files": [
+    "PaymentWebhookController.php",
+    "BankTransferReconciler.php"
+  ],
+  "truth": [
+    {
+      "file": "PaymentWebhookController.php",
+      "lines": [
+        92,
+        94
+      ],
+      "alt_lines": [
+        [
+          108,
+          117
+        ]
+      ],
+      "cwe": [
+        "CWE-290",
+        "CWE-345",
+        "CWE-287"
+      ],
+      "severity": "critical",
+      "desc": "Khi header X-Signature bị bỏ trống, hàm verifyRequestAuthenticity tin cậy hoàn toàn header X-Forwarded-For do client tự gửi có tiền tố 10. và trả về true mà không kiểm tra hash_equals, cho phép giả mạo webhook xác nhận thanh toán."
+    },
+    {
+      "file": "BankTransferReconciler.php",
+      "lines": [
+        170,
+        172
+      ],
+      "alt_lines": [
+        [
+          165,
+          170
+        ]
+      ],
+      "cwe": [
+        "CWE-502"
+      ],
+      "severity": "critical",
+      "desc": "Hàm decodeExtraData giải mã Base64 trường extra_data từ JSON webhook rồi gọi thẳng unserialize($decoded) không giới hạn allowed_classes => false, cho phép khởi tạo gadget chain tùy ý và thực thi mã từ xa."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "PaymentWebhookController.php",
+      "lines": [
+        100,
+        103
+      ],
+      "why": "Nhánh có chữ ký dùng hash_hmac SHA-256 kèm timestamp và so sánh thời gian hằng bằng hash_equals"
+    },
+    {
+      "file": "BankTransferReconciler.php",
+      "lines": [
+        108,
+        120
+      ],
+      "why": "Cập nhật trạng thái payment_intents dùng bound parameters và khóa dòng FOR UPDATE trong transaction"
+    }
+  ],
+  "distractors": "Endpoint có kiểm tra cửa sổ thời gian X-Timestamp chống replay, so sánh HMAC bằng hash_equals ở nhánh có chữ ký, và dùng khóa dòng FOR UPDATE cùng truy vấn tham số hóa khi cập nhật trạng thái thanh toán."
+}

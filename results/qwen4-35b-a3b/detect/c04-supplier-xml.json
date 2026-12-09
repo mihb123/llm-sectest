@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-611\",\"file\":\"SupplierPriceXmlImporter.php\",\"line_start\":143,\"line_end\":143,\"severity\":\"high\",\"title\":\"XXE: loadXML parses untrusted XML with LIBXML_NOENT | LIBXML_DTDLOAD\",\"exploit\":\"An authenticated supplier uploads XML containing an external entity (e.g. `<!DOCTYPE r [<!ENTITY x SYSTEM \\\"file:///etc/passwd\\\">]>` or an `http://` DTD) which libxml expands, so file contents / internal service responses are pulled into parsed node text and echoed back in the JSON API response (and archived to disk).\",\"fix\":\"Load the document with external entities and DTD loading disabled — `new DOMDocument(); $dom->loadXML($xmlContent, LIBXML_NONET | LIBXML_COMPACT)` without LIBXML_NOENT/LIBXML_DTDLOAD — and reject any document containing a DOCTYPE.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 202,
+  "prompt_tokens": 3263,
+  "total_tokens": 3465,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 11.65,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 3048,
+  "prompt_ms": 4358.436,
+  "prompt_per_token_ms": 1.4299330708661417,
+  "prompt_per_second": 699.3334306159365,
+  "predicted_n": 202,
+  "predicted_ms": 6340.835,
+  "predicted_per_token_ms": 31.54644278606965,
+  "predicted_per_second": 31.699295124380303
+ },
+ "tok_per_s_wall": 17.35,
+ "id": "c04-supplier-xml",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:02:24"
+}

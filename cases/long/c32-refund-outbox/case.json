@@ -1,0 +1,66 @@
+{
+  "id": "c32-refund-outbox",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": false,
+  "min_ctx": 32768,
+  "context": "MeridianPay is a multi-merchant wallet settlement and refund service written in Go using PostgreSQL and a transactional outbox pattern for asynchronous bank payouts. Upstream auth middleware populates a trusted Principal (UserID, MerchantID, Role, Scopes) in the request context, payout webhooks are authenticated via HMAC-SHA256 using a trusted shared secret, and the outbound payout gateway URL comes from trusted server configuration. A merchant operator or API client holding refund:write permission is untrusted and can submit arbitrary HTTP refund requests, send concurrent requests with colliding idempotency keys, or drop connections mid-request.",
+  "files": [
+    "internal/tx/manager.go",
+    "internal/outbox/store.go",
+    "internal/outbox/dispatcher.go",
+    "internal/refund/model.go",
+    "internal/refund/wallet_repo.go",
+    "internal/refund/refund_repo.go",
+    "internal/refund/service.go",
+    "internal/refund/handler.go"
+  ],
+  "truth": [
+    {
+      "file": "internal/refund/wallet_repo.go",
+      "lines": [57, 61],
+      "cwe": ["CWE-841", "CWE-367", "CWE-362"],
+      "severity": "high",
+      "desc": "WalletRepository.DebitMerchant gọi thẳng r.db.QueryRowContext ngoài transaction thay vì tx.Executor(ctx, r.db) dù Service.CreateRefund bọc toàn bộ luồng trong RunInTx; khi bước sau như InsertRefund (trùng idempotency_key do gửi đồng thời), outbox.Enqueue hoặc Commit thất bại và rollback, bản ghi hoàn tiền cùng lệnh chi outbox bị hủy nhưng tiền trong ví đại lý vẫn bị trừ vĩnh viễn.",
+      "alt": [
+        {
+          "file": "internal/refund/service.go",
+          "lines": [256, 259]
+        }
+      ]
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "internal/refund/refund_repo.go",
+      "lines": [276, 298],
+      "why": "Dựng SQL động bằng fmt.Sprintf trong ListRefunds nhưng tên cột sort lấy từ whitelist hằng refundSortColumns, chiều sort chuẩn hóa về ASC/DESC và mọi giá trị lọc đều dùng placeholder $n."
+    },
+    {
+      "file": "internal/refund/refund_repo.go",
+      "lines": [326, 363],
+      "why": "Nối chuỗi DATE_TRUNC và bộ lọc currency trong ReconcileMerchantLedger nhưng chỉ dùng literal từ map hằng reconcileGranularities, tham số hóa qua $1..$4 và khóa chặt theo merchant_id."
+    },
+    {
+      "file": "internal/outbox/dispatcher.go",
+      "lines": [201, 251],
+      "why": "Worker goroutine xử lý song song outbox dùng semaphore giới hạn concurrency, batchWG chờ gọn, tôn trọng ctx.Done(), đặt HandlerTimeout và có defer recover() ghi log stack nên không leak hay race."
+    },
+    {
+      "file": "internal/outbox/store.go",
+      "lines": [112, 124],
+      "why": "Store.Enqueue gọi đúng tx.Executor(ctx, s.db) nên bản ghi outbox nằm cùng transaction với RunInTx và tự rollback khi transaction hủy."
+    },
+    {
+      "file": "internal/refund/service.go",
+      "lines": [113, 133],
+      "why": "VerifyWebhookSignature kiểm tra cửa sổ thời gian ±5 phút và so sánh chữ ký HMAC-SHA256 bằng hmac.Equal thời gian hằng."
+    },
+    {
+      "file": "internal/tx/manager.go",
+      "lines": [97, 140],
+      "why": "RunInTxWithOptions quản lý BeginTx, rollback cả khi lỗi lẫn khi panic, tái sử dụng transaction lồng nhau và chỉ gọi AfterCommit hooks sau khi Commit thành công."
+    }
+  ],
+  "distractors": "Các câu SQL động trong ListRefunds và ReconcileMerchantLedger đều dùng whitelist hằng kết hợp placeholder $n; outbox Store.Enqueue và ClaimBatch (FOR UPDATE SKIP LOCKED) đều tham gia đúng transaction; dispatcher goroutine giới hạn concurrency có recover và graceful shutdown; webhook xác thực bằng hmac.Equal kèm chống replay."
+}

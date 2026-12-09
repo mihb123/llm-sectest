@@ -1,0 +1,31 @@
+{
+  "id": "c26-settlement-import",
+  "lang": "python",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "A batch CLI worker imports daily settlement .tar.gz archives uploaded by external payment partners into an internal SQLite ledger. CLI flags (--db, --partner, --archive path) are supplied by the internal scheduler, while the contents of the .tar.gz archive come from an untrusted external partner.",
+  "files": ["import_settlement.py"],
+  "truth": [
+    {
+      "file": "import_settlement.py",
+      "lines": [83, 86],
+      "alt_lines": [[68, 74]],
+      "cwe": ["CWE-22", "CWE-59"],
+      "severity": "high",
+      "desc": "Giải nén tar.gz bằng tf.extract thiếu filter='data' sau khi validate_archive_entries chỉ kiểm startswith trên member.name mà không chặn symlink, cho phép đối tác nén entry symlink trỏ ra thư mục ngoài rồi ghi đè file tuỳ ý qua symlink đó."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "import_settlement.py",
+      "lines": [148, 154],
+      "why": "Ghép chuỗi f-string cho mệnh đề IN nhưng chỉ sinh dấu hỏi ? theo độ dài danh sách và truyền toàn bộ giá trị qua tham số chuẩn của SQLite"
+    },
+    {
+      "file": "import_settlement.py",
+      "lines": [165, 178],
+      "why": "Ghi bảng settlement_batches và settlement_rows bằng câu lệnh tham số hoá ? chuẩn"
+    }
+  ],
+  "distractors": "Hàm find_existing_refs dùng f-string để dựng danh sách dấu ? trong mệnh đề IN nhưng mọi giá trị tx_ref và partner_code đều truyền qua bind parameters; hàm persist_settlement_batch ghi SQLite hoàn toàn dùng placeholder ?."
+}

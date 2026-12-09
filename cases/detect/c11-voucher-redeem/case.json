@@ -1,0 +1,75 @@
+{
+  "id": "c11-voucher-redeem",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "Loyalty points redemption service allowing authenticated customers to exchange points for limited-quantity discount vouchers. The authenticated owner ID is trusted, and a customer may trigger many concurrent redemption requests against the same wallet and voucher campaign.",
+  "files": [
+    "voucher_redeem.go",
+    "wallet_repo.go"
+  ],
+  "truth": [
+    {
+      "file": "voucher_redeem.go",
+      "lines": [
+        92,
+        97
+      ],
+      "alt": [
+        {
+          "file": "voucher_redeem.go",
+          "lines": [
+            72,
+            80
+          ]
+        },
+        {
+          "file": "voucher_redeem.go",
+          "lines": [
+            112,
+            117
+          ]
+        },
+        {
+          "file": "wallet_repo.go",
+          "lines": [
+            98,
+            103
+          ]
+        },
+        {
+          "file": "wallet_repo.go",
+          "lines": [
+            118,
+            123
+          ]
+        }
+      ],
+      "cwe": [
+        "CWE-362",
+        "CWE-367"
+      ],
+      "severity": "high",
+      "desc": "Hàm Redeem đọc số dư điểm và tồn kho voucher bằng SELECT thường ngoài transaction/khóa hàng, kiểm tra trong bộ nhớ rồi mới trừ điểm và giảm tồn kho không có điều kiện nguyên tử (AND points >= ? / FOR UPDATE), khiến nhiều request đồng thời cùng vượt qua kiểm tra làm âm điểm ví và phát hành vượt tồn kho."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "voucher_redeem.go",
+      "lines": [
+        149,
+        168
+      ],
+      "why": "metaMu sync.RWMutex bảo vệ đúng chuẩn map cache metadata chiến dịch chỉ đọc và không có data race"
+    },
+    {
+      "file": "voucher_redeem.go",
+      "lines": [
+        170,
+        180
+      ],
+      "why": "generateVoucherCode dùng crypto/rand để sinh mã voucher ngẫu nhiên an toàn mật mã"
+    }
+  ],
+  "distractors": "Service có dùng sync.RWMutex cho bộ nhớ đệm metadata chiến dịch (hoàn toàn an toàn đồng thời) và sinh mã voucher bằng crypto/rand, nhưng khóa này không bảo vệ thao tác kiểm tra và trừ số dư ví hay tồn kho trong cơ sở dữ liệu."
+}

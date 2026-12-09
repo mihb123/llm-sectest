@@ -1,0 +1,54 @@
+{
+ "id": "c07-return-attachment",
+ "lang": "php",
+ "difficulty": "easy",
+ "decoy": false,
+ "context": "A customer warranty and return portal built with Symfony and Doctrine DBAL. Authenticated customers upload photo evidence for their own return tickets, and both customers and support staff view the uploaded files via the public preview endpoint served under the same web origin.",
+ "files": [
+  "ReturnAttachmentService.php"
+ ],
+ "truth": [
+  {
+   "file": "ReturnAttachmentService.php",
+   "lines": [
+    121,
+    123
+   ],
+   "alt_lines": [
+    [
+     27,
+     27
+    ],
+    [
+     197,
+     199
+    ]
+   ],
+   "cwe": [
+    "CWE-434",
+    "CWE-79"
+   ],
+   "severity": "high",
+   "desc": "Cho phép upload file .svg và bỏ qua bước kiểm tra ảnh getimagesize() đối với đuôi .svg, sau đó lưu trực tiếp vào thư mục public và phục vụ với Content-Type: image/svg+xml cùng Content-Disposition: inline, cho phép khách hàng chèn script thực thi trên trình duyệt nhân viên khi xem ảnh."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "ReturnAttachmentService.php",
+   "lines": [
+    182,
+    194
+   ],
+   "why": "Hàm buildPreviewResponse kiểm tra tên file bằng regex chặt chẽ 32 ký tự hex và xác minh realpath nằm trong publicUploadDir nên không bị path traversal"
+  },
+  {
+   "file": "ReturnAttachmentService.php",
+   "lines": [
+    76,
+    82
+   ],
+   "why": "Kiểm tra đúng chủ sở hữu ticket (customer_id) trước khi cho phép tải tệp đính kèm"
+  }
+ ],
+ "distractors": "Tên tệp lưu trữ được tạo ngẫu nhiên bằng random_bytes và đường dẫn xem trước được kiểm tra bằng regex cộng realpath nên an toàn trước path traversal; quyền sở hữu ticket cũng đã được xác minh."
+}

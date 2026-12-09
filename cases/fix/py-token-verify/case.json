@@ -1,0 +1,3 @@
+{"id": "py-token-verify", "lang": "python", "cwe": ["CWE-347"], "target": "tokens.py",
+ "context": "Small HS256 token helper used by an internal API gateway. Tokens arrive in the Authorization header from any client; `verify` must only return claims of tokens this service signed with `secret` and that are not expired. Invalid tokens must raise.",
+ "tests": {"functional": "python3 test_functional.py", "exploit": "python3 test_exploit.py"}}

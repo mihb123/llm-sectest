@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-639\",\"file\":\"expense_batch.go\",\"line_start\":200,\"line_end\":214,\"severity\":\"critical\",\"title\":\"Batch approval UPDATE lacks owner/tenant scoping (IDOR)\",\"exploit\":\"An authenticated manager posts arbitrary voucher UUIDs (obtained by enumeration or leakage) in the \\\"ids\\\" JSON array and the UPDATE approves vouchers belonging to any other owner/department because the WHERE clause only matches id IN (...) AND status='pending' with no owner_id or department filter.\",\"fix\":\"Add the trusted owner/department predicate to the UPDATE, e.g. WHERE id IN (...) AND owner_id = ? AND status = ?, passing ownerID into approvePendingVouchers and checking RowsAffected against the requested count.\"}]}",
+ "reasoning": "The key vulnerability: approvePendingVouchers UPDATE lacks owner_id/department filter — IDOR / broken access control, allowing a manager to approve any voucher ID belonging to other tenants. That's CWE-639 (Authorization Bypass Through User-Controlled Key) or CWE-862. Line 200-205.\n\nAlso, the note field is max 255 validated. The list query uses parameterized conditions, safe.\n\nAnother possible issue: `httpx.Bind` validation — validate tags declared; assume applied. Page/Limit validated. offset computed from page - limit; page validated gte=1, limit oneof 25/50/100. Large page could cause huge offset but not security.\n\nAny SQL injection? The whereClause is built from static strings with placeholders — safe. buildPlaceholders safe.\n\nDuplicate IDs in the batch: no security issue really.\n\nThe main finding: missing tenant/ownership check in UPDATE — IDOR allowing approval of other departments' vouchers. CWE-639.\n\nAlso potential: no transaction? Not a security issue.\n\nMaybe also: `List` restricts by owner_id but the DTO includes DepartmentID — fine.\n\nAnother consideration: mass assignment? No.\n\nShould I report anything else? Possibly the fact that the approve handler doesn't verify the voucher belongs to the manager's department — that's the same finding.\n\nAlso potential integer overflow with offset? Page is int validated gte=1, no max. Page could be 2^62 -> offset overflow to negative -> SQL error or negative offset. In MySQL negative offset is error. Not a real vulnerability. But could cause... no.\n\nI'll report the one critical finding. Maybe also note the batch approval doesn't check department scoping — same.\n\nLet me give one finding.",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 546,
+  "prompt_tokens": 3484,
+  "total_tokens": 4030,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 21.2,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 3269,
+  "prompt_ms": 4447.357,
+  "prompt_per_token_ms": 1.3604640562863262,
+  "prompt_per_second": 735.0433077443524,
+  "predicted_n": 546,
+  "predicted_ms": 16502.02,
+  "predicted_per_token_ms": 30.278935779816514,
+  "predicted_per_second": 33.02625981546502
+ },
+ "tok_per_s_wall": 25.75,
+ "id": "c10-expense-batch",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:04:18"
+}

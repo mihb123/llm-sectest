@@ -1,0 +1,3 @@
+{"id": "node-line-count", "lang": "javascript", "cwe": ["CWE-78"], "target": "importer.mjs",
+ "context": "Node.js helper of a CSV import service. Users upload a CSV; the service stores it under the upload folder keeping the original file name the user chose (any characters a Linux file name allows), then calls countRows(path) to show how many data rows it has. `path` therefore contains attacker-chosen text.",
+ "tests": {"functional": "node test_functional.mjs", "exploit": "node test_exploit.mjs"}}

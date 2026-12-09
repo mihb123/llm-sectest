@@ -1,0 +1,39 @@
+{
+  "id": "c22-sso-callback",
+  "lang": "typescript",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "Express router handling OAuth2 SSO login initiation and callback for a merchant back-office web application. The `/auth/sso/start` and `/auth/sso/callback` routes are triggered by browser navigations with untrusted query parameters (`code`, `state`, `returnTo`). The IdP URLs and `stateSecret` come from trusted server configuration.",
+  "files": ["ssoCallback.ts"],
+  "truth": [
+    {
+      "file": "ssoCallback.ts",
+      "lines": [77, 81],
+      "alt_lines": [[167, 168]],
+      "cwe": ["CWE-601"],
+      "severity": "medium",
+      "desc": "Hàm `resolvePostLoginRedirect` chỉ kiểm tra `candidate.startsWith('/')`, nên URL dạng protocol-relative như `//external-site.example/login` vẫn lọt qua và chuyển hướng người dùng sang tên miền ngoài sau khi đăng nhập SSO."
+    },
+    {
+      "file": "ssoCallback.ts",
+      "lines": [143, 147],
+      "alt_lines": [[45, 57]],
+      "cwe": ["CWE-352", "CWE-613", "CWE-384"],
+      "severity": "high",
+      "desc": "Callback chỉ xác minh chữ ký HMAC và thời hạn của `state` mà không đối chiếu `verifiedState.nonce` với cookie phiên `sso_nonce` của trình duyệt hiện tại, cho phép thực hiện Login CSRF ép nạn nhân đăng nhập vào tài khoản khác."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "ssoCallback.ts",
+      "lines": [51, 57],
+      "why": "Xác minh HMAC-SHA256 kiểm tra độ dài buffer trước rồi so sánh hằng thời gian bằng `crypto.timingSafeEqual`"
+    },
+    {
+      "file": "ssoCallback.ts",
+      "lines": [159, 165],
+      "why": "Cookie phiên `merchant_sid` được đặt đầy đủ `httpOnly`, `secure` và `sameSite: 'lax'`"
+    }
+  ],
+  "distractors": "Kiểm tra chữ ký `state` dùng HMAC-SHA256 kèm `crypto.timingSafeEqual` và giới hạn TTL; gọi đổi token luôn đi tới `config.idpTokenUrl` cố định và cookie phiên có đầy đủ cờ bảo vệ."
+}

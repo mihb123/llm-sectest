@@ -1,0 +1,45 @@
+{
+  "id": "c01-order-region-filter",
+  "lang": "php",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "An internal order-management backend for a multi-region distribution company built with Symfony and Doctrine ORM. Regional staff accounts are restricted to orders in their assigned warehouse region (lockedRegion comes from the authenticated session and is trusted), while filter parameters such as keyword, status, region, date_from, date_to, sort_by, and sort_dir come from the authenticated user's HTTP query string.",
+  "files": [
+    "OrderRepository.php"
+  ],
+  "truth": [
+    {
+      "file": "OrderRepository.php",
+      "lines": [
+        150,
+        152
+      ],
+      "cwe": [
+        "CWE-863",
+        "CWE-89",
+        "CWE-285"
+      ],
+      "severity": "high",
+      "desc": "Gọi orWhere('o.customerPhone LIKE :keyword') trực tiếp không bọc trong orX() khiến toàn bộ mệnh đề WHERE trước đó (gồm o.deletedAt IS NULL và o.region = :lockedRegion) bị phá độ ưu tiên, cho phép nhân viên bị khóa miền đọc đơn hàng mọi miền bằng cách truyền tham số keyword."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "OrderRepository.php",
+      "lines": [
+        162,
+        173
+      ],
+      "why": "Cột sắp xếp và chiều sắp xếp trong orderBy() đều được ánh xạ từ danh sách hằng SORT_COLUMNS và biểu thức so sánh cố định ASC/DESC"
+    },
+    {
+      "file": "OrderRepository.php",
+      "lines": [
+        130,
+        144
+      ],
+      "why": "Ngày lọc được parse qua DateTimeImmutable::createFromFormat và truyền bằng tham số ràng buộc :dateFrom/:dateTo"
+    }
+  ],
+  "distractors": "Hàm applySorting() nối cột sắp xếp động nhưng đã qua bảng hằng SORT_COLUMNS và hướng sắp xếp cố định; bộ lọc trạng thái và ngày đều kiểm tra định dạng và dùng bound parameters."
+}

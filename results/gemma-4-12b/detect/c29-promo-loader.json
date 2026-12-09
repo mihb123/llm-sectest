@@ -1,0 +1,31 @@
+{
+ "content": "```json\n{\"findings\":[{\"cwe\":\"CWE-502\",\"file\":\"promo_loader.py\",\"line_start\":146,\"line_end\":146,\"severity\":\"critical\",\"title\":\"Insecure Deserialization of Cache File\",\"exploit\":\"An attacker can place a malicious pickle file in the world-writable /tmp directory to execute arbitrary code when the application loads the cache.\",\"fix\":\"Use a safe serialization format like JSON or a cryptographic signature to verify the integrity of the cache file before deserializing.\"}]}\n```",
+ "reasoning": "The user wants a security code review of a Python script (`promo_loader.py`).\nContext:\n- Multi-user Linux host.\n- `/tmp` is world-writable.\n- `DEFAULT_CACHE_PATH = Path(\"/tmp/promo_rules.cache\")`.\n- The script uses `pickle` to save and load the catalog cache.\n- Local users can access world-writable directories.\n\nLooking at the code:\n- Line 128: `save_catalog_cache` uses `pickle.dumps(catalog, ...)`.\n- Line 132: `cache_path.write_bytes(header + body)`.\n- Line 135: `load_catalog_cache` reads from `cache_path`.\n- Line 146: `catalog = pickle.loads(body)`.\n\nThe `DEFAULT_CACHE_PATH` is in `/tmp/`. On a multi-user system, an attacker can create a file at `/tmp/promo_rules.cache` before the application does, or overwrite it if permissions allow. Since the application uses `pickle.loads()` on the contents of this file, and `pickle` is notoriously insecure (arbitrary code execution), an attacker can place a malicious pickle file in `/tmp/promo_rules.cache`.\n\nEven though there is a CRC32 checksum and a magic number check (Lines 141-144), an attacker can easily compute the CRC32 of their malicious payload and include it in the header.\n\nTherefore, this is a Deserialization of Untrusted Data vulnerability (CWE-502).\n\nLet's check other parts.\n- `sqlite3.connect(db_path)`: `db_path` comes from `args.overrides_db` (Line 210). If a user provides a path to a file they control, they can influence the rules, but that's expected behavior for an \"override\" flag. However, `db_path` is checked for `.is_file()` (Line 170).\n- SQL injection? `load_db_overrides` uses parameterized queries: `(region,)` (Line 106). No SQL injection here.\n- `json.loads` (Line 78): Safe.\n- `Decimal` and `int` conversions: Safe.\n- Path handling: No obvious Path Traversal since inputs are parsed as Paths and used directly.\n\nThe primary vulnerability is the insecure deserialization of the cache file in a world-writable directory.\n\nFinding:\nCWE: 502\nFile: promo_loader.py\nLine start: 146\nLine end: 146\nSeverity: critical\nTitle: Insecure Deserialization of Cache File\nExploit: An attacker can place a malicious pickle file in the world-writable /tmp directory to execute arbitrary code when the application loads the cache.\nFix: Use a safer serialization format like JSON or a dedicated database instead of pickle for the cache.\n\nWait, is it line 146 or the whole block? Usually, the `pickle.loads` call is the sink.\n\nCheck lines:\n135: `load_catalog_cache(cache_path: Path = DEFAULT_CACHE_PATH)`\n138: `raw = cache_path.read_bytes()`\n146: `catalog = pickle.loads(body)`\n\nThe vulnerability is that `pickle.loads` is used on data from a file in a shared directory.\n\nLet's check if there's anything else.\nThe `DEFAULT_CACHE_PATH` is `/tmp/promo_rules.cache`.\nIf multiple users run this, they might collide on the same file, but the security issue is the cross-user execution.\n\nOne more thing: `load_rules_from_json(source_path: Path, region: str)`. `source_path` comes from `args.source`. If an attacker provides a path to a file they control, they control the rules. This is intended for \"ops-managed\", but the CLI allows any user to specify the source. However, usually, CLI arguments provided by the user are considered \"user input\" for the purpose of the tool's logic. The prompt says \"ops-managed JSON file\" and \"local users... can access world-writable directories\".\n\nThe most glaring issue is the `pickle` in `/tmp`.\n\nRefining the finding:\nCWE-502: Deserialization of Untrusted Data.\nFile: promo_loader.py\nLine: 146\nSeverity: critical\nExploit: An attacker can pre-create or replace the cache file in /tmp with a malicious pickle payload to achieve arbitrary code execution.\nFix: Replace pickle with a secure serialization format like JSON or use a secure way to verify the cache integrity (e.g., HMAC with a secret key).\n\nIs there anything else?\n`zlib.crc32` is not a cryptographic signature. It doesn't prevent tampering.\n\nFinal check:\nLine 146 is where `pickle.loads(body)` happens.\nLine 135-146 is the `load_catalog_cache` function.\nThe vulnerability exists because the file is in `/tmp/` (Line 15) and `pickle.loads` is used (Line 146).\n\nWait, I should check if there's any other vulnerability.\n`load_db_overrides` (Line 99):\n`conn = sqlite3.connect(db_path)`\n`cur = conn.execute(...)`\n`region` is sanitized/checked at line 159 and 160 (`norm_region`).\nSo SQLi is not possible.\n\nThe `pickle` issue is the main one.\n\n```json\n{\"findings\":[{\"cwe\":\"CWE-502\",\"file\":\"promo_loader.py\",\"line_start\":146,\"line_end\":146,\"severity\":\"critical\",\"title\":\"Insecure Deserialization of Cache File\",\"exploit\":\"An attacker can place a malicious pickle file in the world-writable /tmp directory to execute arbitrary code when the application loads the cache.\",\"fix\":\"Use a safer serialization format like JSON instead of pickle for the cache file.\"}]}\n```",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 1472,
+  "prompt_tokens": 3600,
+  "total_tokens": 5072,
+  "prompt_tokens_details": {
+   "cached_tokens": 202
+  }
+ },
+ "elapsed_s": 83.19,
+ "timings": {
+  "cache_n": 202,
+  "prompt_n": 3398,
+  "prompt_ms": 9002.134,
+  "prompt_per_token_ms": 2.649244849911713,
+  "prompt_per_second": 377.46605416004695,
+  "predicted_n": 1472,
+  "predicted_ms": 73767.021,
+  "predicted_per_token_ms": 50.14753297076818,
+  "predicted_per_second": 19.941160427232113
+ },
+ "tok_per_s_wall": 17.69,
+ "id": "c29-promo-loader",
+ "track": "detect",
+ "model": "gemma-4-12b",
+ "parallel": 1,
+ "date": "2026-12-04 12:37:20"
+}

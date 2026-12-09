@@ -1,0 +1,3 @@
+{"id": "py-settlement-untar", "lang": "python", "cwe": ["CWE-22", "CWE-59"], "target": "settlement.py",
+ "context": "Python CLI that imports daily settlement packages (.tar.gz) uploaded by payment partners to an SFTP drop. import_package(archive, workdir) unpacks the archive into a fresh folder under workdir and returns the parsed CSV rows. Partners are external companies; archive contents are untrusted. The importer runs as a service account that can write elsewhere on the server.",
+ "tests": {"functional": "python3 test_functional.py", "exploit": "python3 test_exploit.py"}}

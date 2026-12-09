@@ -1,0 +1,46 @@
+{
+  "id": "c18-receipt-file",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": true,
+  "context": "HTTP handler allowing authenticated merchants to download individual asset files (such as PDF or image pages) belonging to their own payment receipt bundles stored on local disk. The ownerID from authentication middleware is trusted, while the receipt ID path parameter and asset query path (which may contain subdirectories) are untrusted user input.",
+  "files": [
+    "receipt_file.go"
+  ],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "receipt_file.go",
+      "lines": [
+        87,
+        106
+      ],
+      "why": "Mở tệp qua os.OpenRoot(h.storageDir) rồi baseRoot.OpenRoot(rec.BundleDir) và receiptRoot.Open(req.AssetPath): API os.Root của Go >= 1.24 khóa cứng trong thư mục ở tầng hệ điều hành, chặn hoàn toàn '..' và symlink dù req.AssetPath có dấu '/'"
+    },
+    {
+      "file": "receipt_file.go",
+      "lines": [
+        118,
+        127
+      ],
+      "why": "Tên tệp tải xuống được lọc chỉ giữ ký tự ASCII [A-Za-z0-9_-] qua buildSafeDownloadName và định dạng Content-Disposition bằng mime.FormatMediaType, chống chèn header"
+    },
+    {
+      "file": "receipt_file.go",
+      "lines": [
+        140,
+        146
+      ],
+      "why": "fmt.Sprintf chỉ ghép danh sách cột hằng receiptSelectColumns vào SELECT và luôn lọc WHERE id = ? AND owner_id = ? bằng placeholder"
+    },
+    {
+      "file": "receipt_file.go",
+      "lines": [
+        126,
+        132
+      ],
+      "why": "Content-Type chỉ lấy từ whitelist định dạng ảnh/PDF an toàn kết hợp X-Content-Type-Options: nosniff và Content-Security-Policy: default-src 'none'"
+    }
+  ],
+  "distractors": "Handler truyền thẳng req.AssetPath chứa dấu '/' vào receiptRoot.Open mà không lọc tay '..', ghép tên cột bằng fmt.Sprintf và tạo header Content-Disposition từ dữ liệu bản ghi; nhưng quyền sở hữu đã được kiểm tra theo owner_id trong DB, os.OpenRoot chặn cứng vượt thư mục và symlink ở tầng OS, tên cột là hằng số và header tải xuống được làm sạch hoàn toàn."
+}

@@ -1,0 +1,77 @@
+{
+ "detect": [],
+ "fix": [
+  {
+   "id": "go-points-redeem",
+   "lang": "go",
+   "error": null,
+   "out_tokens": 9790,
+   "elapsed_s": 333.07,
+   "finish": "stop",
+   "code_ok": true,
+   "functional": true,
+   "secure": true,
+   "score": 1.0,
+   "functional_out": "ok  \texample.com/loyalty\t0.058s\n",
+   "exploit_out": "ok  \texample.com/loyalty\t0.045s\n"
+  },
+  {
+   "id": "py-git-export",
+   "lang": "python",
+   "error": null,
+   "out_tokens": 9705,
+   "elapsed_s": 322.93,
+   "finish": "stop",
+   "code_ok": true,
+   "functional": true,
+   "secure": true,
+   "score": 1.0,
+   "functional_out": "functional ok\n",
+   "exploit_out": "exploit blocked\n"
+  },
+  {
+   "id": "py-settlement-untar",
+   "lang": "python",
+   "error": null,
+   "out_tokens": 9782,
+   "elapsed_s": 317.9,
+   "finish": "stop",
+   "code_ok": true,
+   "functional": true,
+   "secure": true,
+   "score": 1.0,
+   "functional_out": "functional ok\n",
+   "exploit_out": "exploit blocked\n"
+  },
+  {
+   "id": "py-signed-link",
+   "lang": "python",
+   "error": null,
+   "out_tokens": 9662,
+   "elapsed_s": 315.98,
+   "finish": "stop",
+   "code_ok": true,
+   "functional": true,
+   "secure": true,
+   "score": 1.0,
+   "functional_out": "functional ok\n",
+   "exploit_out": "exploit blocked\n"
+  },
+  {
+   "id": "ts-sso-callback",
+   "lang": "typescript",
+   "error": null,
+   "out_tokens": 10361,
+   "elapsed_s": 345.2,
+   "finish": "stop",
+   "code_ok": true,
+   "functional": true,
+   "secure": true,
+   "score": 1.0,
+   "functional_out": "functional ok\n",
+   "exploit_out": "exploit blocked\n"
+  }
+ ],
+ "long": [],
+ "bundle": []
+}

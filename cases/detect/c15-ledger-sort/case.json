@@ -1,0 +1,61 @@
+{
+  "id": "c15-ledger-sort",
+  "lang": "go",
+  "difficulty": "easy",
+  "decoy": false,
+  "context": "Account balance ledger repository used by an authenticated merchant dashboard to list and summarize balance movements. The ownerID comes from authentication middleware, while LedgerFilter query parameters including keyword, sort_col, and sort_dir come directly from HTTP query parameters bound via request validation.",
+  "files": [
+    "ledger_repo.go"
+  ],
+  "truth": [
+    {
+      "file": "ledger_repo.go",
+      "lines": [
+        95,
+        101
+      ],
+      "alt_lines": [
+        [
+          52,
+          52
+        ],
+        [
+          89,
+          92
+        ]
+      ],
+      "cwe": [
+        "CWE-89"
+      ],
+      "severity": "high",
+      "desc": "Trường SortDir thiếu ràng buộc oneof=asc desc ở struct LedgerFilter và không kiểm tra whitelist trước khi nối thẳng vào mệnh đề ORDER BY bằng fmt.Sprintf, cho phép người dùng chèn biểu thức SQL tùy ý qua tham số sort_dir."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "ledger_repo.go",
+      "lines": [
+        11,
+        20
+      ],
+      "why": "ledgerSelectCols là slice hằng tên cột cố định, nối bằng strings.Join rồi đưa vào SELECT %s nên an toàn"
+    },
+    {
+      "file": "ledger_repo.go",
+      "lines": [
+        85,
+        88
+      ],
+      "why": "orderCol được ánh xạ qua map whitelist allowedLedgerSortCols với giá trị mặc định cố định"
+    },
+    {
+      "file": "ledger_repo.go",
+      "lines": [
+        167,
+        190
+      ],
+      "why": "buildLedgerWhere luôn gắn l.owner_id = ? và truyền toàn bộ giá trị lọc qua placeholder '?' kèm escapeLike cho LIKE"
+    }
+  ],
+  "distractors": "Câu SELECT dùng fmt.Sprintf để ghép danh sách cột từ slice hằng ledgerSelectCols, cột sắp xếp orderCol được kiểm soát qua map whitelist allowedLedgerSortCols và toàn bộ bộ lọc WHERE đều dùng tham số '?'. Chỉ riêng hướng sắp xếp sortDir bị bỏ sót whitelist."
+}

@@ -1,0 +1,209 @@
+{
+ "id": "b02",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "branch-aggregator/branch_aggregator.go",
+  "revenue-groupby/RevenueSummaryRequest.php",
+  "revenue-groupby/RevenueSummaryRepository.php",
+  "checkout-bridge/useCheckoutBridge.ts",
+  "promo-loader/promo_loader.py"
+ ],
+ "truth": [
+  {
+   "file": "branch-aggregator/branch_aggregator.go",
+   "lines": [
+    122,
+    127
+   ],
+   "alt_lines": [
+    [
+     63,
+     64
+    ]
+   ],
+   "cwe": [
+    "CWE-200",
+    "CWE-362"
+   ],
+   "severity": "high",
+   "desc": "buildStatusFilter gọi append(s.defaultStatuses, extra...) trên slice dùng chung còn dư capacity (len=2, cap=8), khiến các request đồng thời của nhiều tenant ghi đè lên cùng mảng nền và làm rò rỉ hoặc trộn bộ lọc trạng thái giữa các tenant."
+  },
+  {
+   "file": "branch-aggregator/branch_aggregator.go",
+   "lines": [
+    108,
+    108
+   ],
+   "alt_lines": [
+    [
+     85,
+     85
+    ]
+   ],
+   "cwe": [
+    "CWE-362"
+   ],
+   "severity": "high",
+   "desc": "Nhiều goroutine trong vòng lặp wg.Go ghi đồng thời vào cùng map branchTotals[branchID] mà không có mutex, gây data race và làm sập tiến trình runtime khi tổng hợp nhiều chi nhánh."
+  },
+  {
+   "file": "revenue-groupby/RevenueSummaryRepository.php",
+   "lines": [
+    115,
+    115
+   ],
+   "alt_lines": [
+    [
+     134,
+     134
+    ]
+   ],
+   "alt": [
+    {
+     "file": "revenue-groupby/RevenueSummaryRequest.php",
+     "lines": [
+      39,
+      39
+     ]
+    },
+    {
+     "file": "revenue-groupby/RevenueSummaryRequest.php",
+     "lines": [
+      64,
+      69
+     ]
+    }
+   ],
+   "cwe": [
+    "CWE-89",
+    "CWE-564"
+   ],
+   "severity": "high",
+   "desc": "RevenueSummaryRequest chỉ kiểm tra group_by là chuỗi tối đa 20 ký tự mà thiếu danh sách in:... cố định, sau đó RevenueSummaryRepository nội suy thẳng $groupField vào câu DQL SELECT o.{$groupField} và GROUP BY o.{$groupField}, cho phép chèn biểu thức DQL tùy ý hoặc truy xuất thuộc tính entity ngoài ý muốn."
+  },
+  {
+   "file": "checkout-bridge/useCheckoutBridge.ts",
+   "lines": [
+    90,
+    92
+   ],
+   "alt_lines": [
+    [
+     115,
+     120
+    ]
+   ],
+   "cwe": [
+    "CWE-346",
+    "CWE-345",
+    "CWE-20"
+   ],
+   "severity": "high",
+   "desc": "Kiểm tra nguồn `postMessage` bằng `event.origin.includes('pay.amac.vn')` bị lách bởi tên miền chứa chuỗi con như `https://pay.amac.vn.other-domain.io`, cho phép trang ngoài gửi sự kiện `TOKEN_ISSUED` ghi đè `paymentToken`."
+  },
+  {
+   "file": "promo-loader/promo_loader.py",
+   "lines": [
+    143,
+    146
+   ],
+   "alt_lines": [
+    [
+     132,
+     132
+    ]
+   ],
+   "cwe": [
+    "CWE-502",
+    "CWE-377",
+    "CWE-732",
+    "CWE-379"
+   ],
+   "severity": "high",
+   "desc": "load_catalog_cache nạp lại tệp cache đặt cố định tại /tmp/promo_rules.cache bằng pickle.loads sau khi chỉ kiểm tra CRC32, cho phép người dùng cục bộ ghi tệp pickle kèm CRC32 hợp lệ để thực thi mã tuỳ ý."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "branch-aggregator/branch_aggregator.go",
+   "lines": [
+    94,
+    100
+   ],
+   "why": "Kênh semaphore sem kết hợp select <-ctx.Done() giới hạn số goroutine an toàn và tôn trọng hủy context, đồng thời errs[idx] ghi vào chỉ số tách rời không race"
+  },
+  {
+   "file": "branch-aggregator/branch_aggregator.go",
+   "lines": [
+    89,
+    89
+   ],
+   "why": "Biến đếm processed dùng sync/atomic.Int64 nên tăng đồng thời không gây data race"
+  },
+  {
+   "file": "revenue-groupby/RevenueSummaryRepository.php",
+   "lines": [
+    29,
+    30
+   ],
+   "why": "Chuỗi dateFrom/dateTo nối thêm ' 00:00:00' và ' 23:59:59' sau khi đã được kiểm tra đúng định dạng Y-m-d trong FormRequest và được bind bằng tham số :dateFrom/:dateTo"
+  },
+  {
+   "file": "revenue-groupby/RevenueSummaryRepository.php",
+   "lines": [
+    113,
+    113
+   ],
+   "why": "Biến $orderExpr nối vào ORDER BY nhưng được ánh xạ hoàn toàn từ bảng hằng SORT_EXPRESSIONS"
+  },
+  {
+   "file": "revenue-groupby/RevenueSummaryRepository.php",
+   "lines": [
+    154,
+    163
+   ],
+   "why": "Pha 2 truy vấn hoàn tiền dùng QueryBuilder với tham số ràng buộc IN (:groupKeys)"
+  },
+  {
+   "file": "checkout-bridge/useCheckoutBridge.ts",
+   "lines": [
+    65,
+    74
+   ],
+   "why": "Chiều gửi đi `postToGateway` truyền đích chính xác `PAYMENT_IFRAME_ORIGIN` (`https://pay.amac.vn`) thay vì wildcard `*`"
+  },
+  {
+   "file": "checkout-bridge/useCheckoutBridge.ts",
+   "lines": [
+    31,
+    55
+   ],
+   "why": "`isInboundPaymentEvent` kiểm tra kiểu dữ liệu và regex của `paymentToken` nhưng không thay thế được bước xác thực `event.origin` chính xác"
+  },
+  {
+   "file": "promo-loader/promo_loader.py",
+   "lines": [
+    102,
+    107
+   ],
+   "why": "Truy vấn SQLite promo_rule_overrides dùng placeholder ? chuẩn cho tham số region"
+  },
+  {
+   "file": "promo-loader/promo_loader.py",
+   "lines": [
+    78,
+    89
+   ],
+   "why": "Đọc nguồn cấu hình bằng json.loads an toàn và kiểm tra chặt kiểu/khoảng giá trị từng quy tắc qua validate_rule_dict"
+  }
+ ],
+ "parts": [
+  "c14-branch-aggregator",
+  "c05-revenue-groupby",
+  "c23-checkout-bridge",
+  "c29-promo-loader"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- branch-aggregator/: Multi-tenant inventory reporting service that concurrently aggregates stock KPIs across multiple warehouse branches for incoming HTTP requests. A single BranchAggregatorService instance is shared across all tenant requests; each caller supplies branch IDs and optional extra status filters.\n- revenue-groupby/: A two-phase revenue analytics endpoint built with Symfony and Doctrine ORM. Authenticated regional managers submit query parameters (date_from, date_to, group_by, region, status, sort_metric, limit) validated through RevenueSummaryRequest before RevenueSummaryRepository executes DQL queries. The lockedRegion argument is supplied by the authentication layer and is trusted.\n- checkout-bridge/: React hook on a storefront checkout page that communicates with an embedded hosted payment iframe at `https://pay.amac.vn` via `window.postMessage`. Any cross-origin window, popup, or embedded frame in the user's browser can dispatch message events to this page, and the resulting `paymentToken` is used to authorize order capture.\n- promo-loader/: A pricing CLI loads promotion rule tables from an ops-managed JSON file and caches the parsed catalog on disk on a multi-user Linux host where unprivileged local users share /tmp. The JSON config and optional SQLite overrides DB are maintained by ops, while local users on the host can access world-writable directories."
+}

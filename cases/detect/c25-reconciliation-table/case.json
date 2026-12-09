@@ -1,0 +1,32 @@
+{
+  "id": "c25-reconciliation-table",
+  "lang": "tsx",
+  "difficulty": "medium",
+  "decoy": true,
+  "context": "React component in an accounts-receivable reconciliation dashboard displaying invoice settlement rows synced from partner feeds. Finance staff can filter rows with a search input, sort columns, open partner receipt links, and export filtered rows to CSV. Partner names, reference notes, and receipt URLs originate from external partner records.",
+  "files": ["ReconciliationTable.tsx"],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "ReconciliationTable.tsx",
+      "lines": [38, 56],
+      "why": "Tạo `new RegExp` động từ từ khóa tìm kiếm nhưng đã giới hạn độ dài, escape đầy đủ ký tự đặc biệt qua `escapeRegExp` và render mảng JSX `<mark>` (không dùng HTML thô)"
+    },
+    {
+      "file": "ReconciliationTable.tsx",
+      "lines": [58, 72],
+      "why": "`resolveTrustedReceiptUrl` phân tích bằng `new URL`, khóa cứng `protocol === 'https:'`, kiểm tra `hostname` thuộc tập hằng `ALLOWED_RECEIPT_HOSTS` và từ chối thông tin đăng nhập nhúng trong URL"
+    },
+    {
+      "file": "ReconciliationTable.tsx",
+      "lines": [208, 211],
+      "why": "`dangerouslySetInnerHTML` chỉ render chuỗi SVG hằng tĩnh từ `STATUS_ICON_SVGS` sau khi chuẩn hóa khóa bằng `Object.hasOwn`"
+    },
+    {
+      "file": "ReconciliationTable.tsx",
+      "lines": [74, 78],
+      "why": "`formatCsvCell` chèn dấu nháy đơn trước ký tự mở đầu công thức bảng tính (`=`, `+`, `-`, `@`, tab/CR/LF) và escape dấu ngoặc kép theo chuẩn CSV"
+    }
+  ],
+  "distractors": "File sạch hoàn toàn: phần tô sáng từ khóa dùng `new RegExp` động nhưng đã escape ký tự đặc biệt và giới hạn độ dài; link biên lai dùng `new URL` khóa cứng HTTPS và hostname hằng; `dangerouslySetInnerHTML` chỉ dùng cho SVG hằng tĩnh; và xuất CSV có chặn tiền tố công thức."
+}

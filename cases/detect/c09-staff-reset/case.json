@@ -1,0 +1,46 @@
+{
+  "id": "c09-staff-reset",
+  "lang": "php",
+  "difficulty": "hard",
+  "decoy": true,
+  "context": "A warehouse staff password-reset service built with Symfony and Doctrine DBAL. Unauthenticated callers on the internet can invoke requestReset with an email address, verifyResetToken with a token string, and confirmReset with a token and new password. The appBaseUrl and senderAddress dependencies come from trusted server configuration.",
+  "files": [
+    "StaffResetService.php"
+  ],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "StaffResetService.php",
+      "lines": [
+        78,
+        80
+      ],
+      "why": "Dùng hash('sha256', $rawToken) không muối nhưng đầu vào là token ngẫu nhiên 256-bit từ random_bytes(32), còn mật khẩu thật của nhân viên được băm bằng PASSWORD_ARGON2ID"
+    },
+    {
+      "file": "StaffResetService.php",
+      "lines": [
+        146,
+        155
+      ],
+      "why": "Tiêu hủy token một lần mang tính nguyên tử bằng UPDATE ... WHERE used_at IS NULL AND expires_at > :now và kiểm tra rowCount() !== 1 để rollback, chống race condition dùng lại token"
+    },
+    {
+      "file": "StaffResetService.php",
+      "lines": [
+        199,
+        207
+      ],
+      "why": "Đối chiếu hash bằng hash_equals(), kiểm tra định dạng hex 64 ký tự, used_at IS NULL và hạn sử dụng trước khi chấp nhận token"
+    },
+    {
+      "file": "StaffResetService.php",
+      "lines": [
+        58,
+        76
+      ],
+      "why": "Trả về cùng một thông điệp chung khi email không tồn tại, tài khoản bị khóa hoặc đang trong thời gian cooldown, tránh lộ danh sách tài khoản"
+    }
+  ],
+  "distractors": "Dịch vụ dùng hash('sha256') trong luồng đặt lại mật khẩu và tự viết câu SQL cập nhật token/mật khẩu trong transaction, nhưng thực tế token là 256-bit CSPRNG, mật khẩu băm bằng Argon2id, so sánh hash bằng hash_equals, tiêu hủy token nguyên tử kiểm rowCount() === 1, thu hồi toàn bộ phiên cũ và tránh lộ thông tin tài khoản."
+}

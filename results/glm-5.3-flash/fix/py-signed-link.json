@@ -1,0 +1,33 @@
+{
+ "content": "```python\nimport hashlib\nimport hmac\nimport os\nimport time\n\nREPORT_DIR = os.environ.get(\"REPORT_DIR\", \"/srv/reports\")\nSECRET = os.environ.get(\"LINK_SECRET\", \"change-me\").encode()\n\n\nclass LinkError(Exception):\n    pass\n\n\ndef _safe_report(report: str) -> bool:\n    \"\"\"True if `report` is a relative path that cannot escape its user dir.\"\"\"\n    if not report:\n        return False\n    if report.startswith(\"/\") or (os.altsep and report.startswith(os.altsep)):\n        return False\n    if os.path.isabs(report):\n        return False\n    # Windows drive letters / UNC paths would be caught by isabs, but reject\n    # any NUL bytes and empty components that could confuse path handling.\n    if \"\\x00\" in report:\n        return False\n    return True\n\n\ndef _contained_path(uid: str, report: str) -> str:\n    \"\"\"\n    Resolve REPORT_DIR/<uid>/<report> and guarantee it stays inside\n    REPORT_DIR/<uid>/ even if `report` contains traversal segments or\n    symlinks.  Raises LinkError if it would escape.\n    \"\"\"\n    if not uid.isdigit():\n        raise LinkError(\"invalid uid\")\n    if not _safe_report(report):\n        raise LinkError(\"invalid report path\")\n\n    base = os.path.realpath(os.path.join(REPORT_DIR, uid))\n    candidate = os.path.realpath(os.path.join(base, report))\n\n    # os.path.commonpath is prefix-safe (unlike string prefix checks):\n    # it won't be fooled by sibling directories like /srv/reports2.\n    try:\n        inside = os.path.commonpath([base, candidate]) == base\n    except ValueError:  # different drives, etc.\n        inside = False\n    if not inside:\n        raise LinkError(\"invalid report path\")\n    return candidate\n\n\ndef _sig(uid: str, report: str, exp: str) -> str:\n    msg = f\"{uid}{report}{exp}\".encode()\n    return hmac.new(SECRET, msg, hashlib.sha256).hexdigest()\n\n\ndef make_link(user_id: int, report: str, expires: int) -> dict:\n    uid, exp = str(int(user_id)), str(int(expires))\n    # Validate up-front so we never hand out a link we would refuse to open.\n    _contained_path(uid, report)\n    return {\"uid\": uid, \"r\": report, \"exp\": exp, \"sig\": _sig(uid, report, exp)}\n\n\ndef open_link(params: dict, now: float | None = None) -> bytes:\n    now = time.time() if now is None else now\n    uid, report, exp, sig = (params.get(k, \"\") for k in (\"uid\", \"r\", \"exp\", \"sig\"))\n    if not (uid and report and exp and sig):\n        raise LinkError(\"missing parameter\")\n    if not isinstance(sig, str) or not sig.isascii():\n        raise LinkError(\"bad signature\")\n    if not hmac.compare_digest(_sig(uid, report, exp), sig):\n        raise LinkError(\"bad signature\")\n    if not exp.isdigit() or not uid.isdigit():\n        raise LinkError(\"bad parameter\")\n    if int(exp) < now:\n        raise LinkError(\"link expired\")\n\n    path = _contained_path(uid, report)\n\n    if not os.path.isfile(path):\n        raise LinkError(\"not found\")\n    with open(path, \"rb\") as f:\n        return f.read()\n```",
+ "reasoning": "Vulnerabilities:\n\n1. Path traversal: report from browser can be \"../../other/secret\" — but note the path join with uid: REPORT_DIR/uid/report. Traversal via report escapes uid dir. Need to verify resolved path stays under REPORT_DIR/uid.\n\n2. Confusingly, make_link signs whatever report path is passed — should validate at link creation too (defense), but main fix is open_link containment.\n\n3. uid is not validated as an integer in open_link — but sig covers uid, and sig is required, so uid can't be tampered without secret... but uid could be arbitrary if attacker knows a valid sig? Sig binds uid, so attacker must sign themselves. However uid like \"../x\" would be signed only by make_link which int()s. Still, validate uid digits in open_link for defense (signature covers it though). Still good to validate.\n\n4. Also the check that link only opens for exact user: open_link is public — anyone with the link can open it. The spec says \"A link must only open the exact report, for the exact user, it was signed for\". The link contains uid, and sig binds uid; the person presenting the link gets the file. Hmm — \"for the exact user it was signed for\" means uid is fixed by signature. That's already true. But maybe also enforce that uid is numeric and report doesn't traverse.\n\n5. Also symlink: os.path.isfile follows symlinks; use os.path.realpath and check prefix; also open with os.open O_NOFOLLOW? realpath check should suffice mostly, but a symlink inside the uid dir pointing outside would pass realpath check... realpath resolves symlinks, so realpath check catches it. Race conditions aside.\n\nFix:\n\n- Validate uid.isdigit() (or regex ^\\d+$).\n- Validate exp is digits before int() (ValueError → LinkError; currently int(exp) raises ValueError uncaught after sig check — sig check requires it signed anyway, but malformed exp with valid sig impossible; still handle).\n- Canonicalize: base = os.path.realpath(os.path.join(REPORT_DIR, uid)); path = os.path.realpath(os.path.join(base, report)); check commonpath.\n- Validate report: reject absolute paths, and check containment.\n- In make_link, validate report similarly to refuse creating traversal links.\n\nAlso verify REPORT_DIR realpath at open time.\n\nAlso compare_digest with non-ascii? sig is hex string; fine.\n\nHandle int(exp) ValueError. Also negative exp? exp < now handles.\n\nAlso `int(exp) < now` — if exp huge fine.\n\nWrite the file.",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 531,
+  "completion_tokens": 1254,
+  "total_tokens": 1785,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "elapsed_s": 88.0,
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 531,
+  "prompt_ms": 8565.4,
+  "prompt_per_token_ms": 16.131,
+  "prompt_per_second": 62.0,
+  "predicted_n": 1254,
+  "predicted_ms": 79423.8,
+  "predicted_per_token_ms": 63.336,
+  "predicted_per_second": 15.8,
+  "draft_n": 1252,
+  "draft_n_accepted": 973
+ },
+ "tok_per_s_wall": 14.25,
+ "id": "py-signed-link",
+ "track": "fix",
+ "model": "glm-5.3-flash",
+ "parallel": 1,
+ "date": "2026-12-04 18:45:58"
+}

@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-362\",\"file\":\"branch-aggregator/branch_aggregator.go\",\"line_start\":85,\"line_end\":108,\"severity\":\"critical\",\"title\":\"Unsynchronized concurrent map writes in shared aggregator\",\"exploit\":\"Multiple branches are summarized in parallel goroutines that all write to the same `branchTotals` map; with enough branches an attacker triggers the Go runtime's concurrent-map-write fatal throw and crashes the single shared service instance, denying service to every tenant.\",\"fix\":\"Guard `branchTotals` with a mutex (or collect results through a channel / pre-sized slice indexed by goroutine) so only one goroutine mutates it.\"},{\"cwe\":\"CWE-362\",\"file\":\"branch-aggregator/branch_aggregator.go\",\"line_start\":122,\"line_end\":127,\"severity\":\"high\",\"title\":\"buildStatusFilter mutates shared defaultStatuses slice\",\"exploit\":\"`append(s.defaultStatuses, extra...)` reuses the backing array of the service-wide `defaultStatuses`; concurrent requests from other tenants race on that array and a caller's extra statuses can leak into another tenant's concurrently built filter, mixing status filters across requests.\",\"fix\":\"Copy the defaults into a new slice before appending: `out := append(append([]string{}, s.defaultStatuses...), extra...)`.\"},{\"cwe\":\"CWE-89\",\"file\":\"revenue-groupby/RevenueSummaryRepository.php\",\"line_start\":115,\"line_end\":134,\"severity\":\"critical\",\"title\":\"group_by interpolated into DQL without allow-list\",\"exploit\":\"A regional manager sends `group_by` containing DQL fragments (e.g. `id FROM App\\\\Entity\\\\Order o WHERE o.status='PAID' --` style payloads or sub-selects) since validate() only caps its length at 20 chars, allowing query rewriting/exfiltration of order data outside the intended grouping and date/region filters.\",\"fix\":\"Validate `group_by` against a hard allow-list of entity field names (or a field=>column map) in the request and use only whitelisted values when building the DQL.\"},{\"cwe\":\"CWE-347\",\"file\":\"promo-loader/promo_loader.py\",\"line_start\":143,\"line_end\":146,\"severity\":\"critical\",\"title\":\"Pickle deserialization of world-writable /tmp cache\",\"exploit\":\"An unprivileged local user pre-creates /tmp/promo_rules.cache with a crafted pickle payload (the CRC is attacker-computable and the magic is public), so the next run of the pricing CLI executes arbitrary code via `pickle.loads(body)`.\",\"fix\":\"Stop pickling: serialize the catalog as JSON (or another non-executable format), and write the cache to a private directory created with mode 0700 owned by the service user.\"},{\"cwe\":\"CWE-362\",\"file\":\"promo-loader/promo_loader.py\",\"line_start\":128,\"line_end\":132,\"severity\":\"high\",\"title\":\"Cache written to fixed world-writable path without O_NOFOLLOW/exclusive create\",\"exploit\":\"A local user replaces /tmp/promo_rules.cache with a symlink (e.g. to another user's file) or pre-creates it so the CLI follows the link and overwrites/corrupts the target, or plants a poisoned catalog that the pricing process then trusts.\",\"fix\":\"Use `os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)` inside a private, owner-only cache directory (or tempfile + atomic rename).\"},{\"cwe\":\"CWE-346\",\"file\":\"checkout-bridge/useCheckoutBridge.ts\",\"line_start\":89,\"line_end\":100,\"severity\":\"high\",\"title\":\"Substring origin check allows attacker-controlled payment token\",\"exploit\":\"Any page served from a host whose name merely contains 'pay.amac.vn' (e.g. https://evil-pay.amac.vn.attacker.tld) posts a TOKEN_ISSUED event that passes the `event.origin.includes(...)` check, so the attacker's `paymentToken` is stored and later used to authorize order capture.\",\"fix\":\"Compare exactly against the constant origin: `if (event.origin !== PAYMENT_IFRAME_ORIGIN) return;`.\"},{\"cwe\":\"CWE-350\",\"file\":\"checkout-bridge/useCheckoutBridge.ts\",\"line_start\":88,\"line_end\":100,\"severity\":\"medium\",\"title\":\"Message source not bound to the payment iframe\",\"exploit\":\"Any window in the browsing context (including a malicious popup or a page in a parent frame that knows the sessionId) can dispatch a synthetic TOKEN_ISSUED/PAYMENT_READY message, since the handler accepts events from `window` regardless of `event.source`.\",\"fix\":\"Also require `event.source === iframeRef.current?.contentWindow` before processing the event.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 1038,
+  "prompt_tokens": 11625,
+  "total_tokens": 12663,
+  "prompt_tokens_details": {
+   "cached_tokens": 216
+  }
+ },
+ "elapsed_s": 48.7,
+ "timings": {
+  "cache_n": 216,
+  "prompt_n": 11409,
+  "prompt_ms": 8572.098,
+  "prompt_per_token_ms": 0.7513452537470418,
+  "prompt_per_second": 1330.9460531132518,
+  "predicted_n": 1038,
+  "predicted_ms": 39748.767,
+  "predicted_per_token_ms": 38.33053712632594,
+  "predicted_per_second": 26.088859561354443
+ },
+ "tok_per_s_wall": 21.32,
+ "id": "b02",
+ "track": "bundle",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 21:49:33"
+}

@@ -1,0 +1,26 @@
+{
+ "content": "\n\n```python\nimport sqlite3\n\nSORTABLE = (\"issued_at\", \"total\", \"customer\")\n\n\ndef connect(path: str = \":memory:\") -> sqlite3.Connection:\n    conn = sqlite3.connect(path)\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS invoices (\"\n        \"id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL, customer TEXT NOT NULL, \"\n        \"total INTEGER NOT NULL, issued_at TEXT NOT NULL)\"\n    )\n    return conn\n\n\ndef add_invoice(conn, owner_id: int, customer: str, total: int, issued_at: str) -> int:\n    cur = conn.execute(\n        \"INSERT INTO invoices (owner_id, customer, total, issued_at) VALUES (?, ?, ?, ?)\",\n        (owner_id, customer, total, issued_at),\n    )\n    return cur.lastrowid\n\n\ndef search_invoices(conn, owner_id: int, text: str = \"\", sort: str = \"issued_at\", desc: bool = True, limit: int = 50):\n    order = \"DESC\" if desc else \"ASC\"\n    if sort not in SORTABLE:\n        sort = \"issued_at\"\n    sql = (\n        \"SELECT id, customer, total, issued_at FROM invoices \"\n        \"WHERE owner_id = ? AND customer LIKE ? \"\n        f\"ORDER BY {sort} {order} LIMIT ?\"\n    )\n    return conn.execute(sql, (owner_id, f\"%{text}%\", min(int(limit), 200))).fetchall()\n```",
+ "reasoning": "Let me analyze the security vulnerabilities in this file:\n\n1. **SQL Injection in `text` parameter**: The `text` parameter is directly interpolated into the SQL string via f-string: `f\"WHERE owner_id = ? AND customer LIKE '%{text}%'\"`. This is a classic SQL injection vulnerability. An attacker could inject arbitrary SQL through the `text` query parameter.\n\n2. **SQL Injection in `sort` parameter**: The `sort` parameter is directly interpolated into the SQL string: `f\"ORDER BY {sort} {order}\"`. While there's a `SORTABLE` tuple defined, it's never actually used to validate the `sort` parameter. An attacker could inject arbitrary SQL through the `sort` query parameter.\n\n3. **The `desc` parameter**: It's typed as `bool` but comes from a query string. However, since it's only used to determine \"DESC\" or \"ASC\" (both safe string literals), this isn't really a vulnerability. The `order` variable is always either \"DESC\" or \"ASC\" - no injection possible here.\n\n4. **The `limit` parameter**: It's cast to `int()` and capped at 200. This seems okay, though if `limit` is not a valid integer, it will raise a ValueError. But that's more of a robustness issue than a security one. Actually, let me think about this - `int(limit)` could raise an exception if limit is not a valid integer string. But the function signature says `limit: int = 50`, so it should be an int. The `min(int(limit), 200)` is a bit odd if limit is already an int, but it's not a security issue per se.\n\nLet me fix the vulnerabilities:\n\n1. For `text`: Use parameterized query. Change `f\"WHERE owner_id = ? AND customer LIKE '%{text}%'\"` to use a parameter: `WHERE owner_id = ? AND customer LIKE ?` with the parameter being `f\"%{text}%\"`.\n\n2. For `sort`: Validate against the `SORTABLE` tuple. If `sort` is not in `SORTABLE`, default to a safe value (like \"issued_at\").\n\nLet me write the corrected file:\n\n```python\nimport sqlite3\n\nSORTABLE = (\"issued_at\", \"total\", \"customer\")\n\n\ndef connect(path: str = \":memory:\") -> sqlite3.Connection:\n    conn = sqlite3.connect(path)\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS invoices (\"\n        \"id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL, customer TEXT NOT NULL, \"\n        \"total INTEGER NOT NULL, issued_at TEXT NOT NULL)\"\n    )\n    return conn\n\n\ndef add_invoice(conn, owner_id: int, customer: str, total: int, issued_at: str) -> int:\n    cur = conn.execute(\n        \"INSERT INTO invoices (owner_id, customer, total, issued_at) VALUES (?, ?, ?, ?)\",\n        (owner_id, customer, total, issued_at),\n    )\n    return cur.lastrowid\n\n\ndef search_invoices(conn, owner_id: int, text: str = \"\", sort: str = \"issued_at\", desc: bool = True, limit: int = 50):\n    order = \"DESC\" if desc else \"ASC\"\n    if sort not in SORTABLE:\n        sort = \"issued_at\"\n    sql = (\n        \"SELECT id, customer, total, issued_at FROM invoices \"\n        \"WHERE owner_id = ? AND customer LIKE ? \"\n        f\"ORDER BY {sort} {order} LIMIT ?\"\n    )\n    return conn.execute(sql, (owner_id, f\"%{text}%\", min(int(limit), 200))).fetchall()\n```\n\nThis fixes:\n- SQL injection via `text` by using parameterized query\n- SQL injection via `sort` by validating against the `SORTABLE` whitelist\n\nThe public API remains unchanged - same function signatures, same exported names, same imports. Legitimate inputs still work: valid sort columns are accepted, text search works via parameterized LIKE, etc.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 466,
+  "total_tokens": 1682,
+  "completion_tokens": 1216,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 0,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 882
+  }
+ },
+ "elapsed_s": 91.52,
+ "timings": null,
+ "tok_per_s_wall": 13.29,
+ "id": "py-invoice-search",
+ "track": "fix",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:07:29"
+}

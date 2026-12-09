@@ -1,0 +1,164 @@
+{
+ "id": "b01",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "webhook-probe/webhook_probe.go",
+  "invoice-archive/invoiceArchive.ts",
+  "debt-export/DebtExportRequest.php",
+  "debt-export/DebtExportRepository.php",
+  "staff-reset/StaffResetService.php"
+ ],
+ "truth": [
+  {
+   "file": "webhook-probe/webhook_probe.go",
+   "lines": [
+    78,
+    80
+   ],
+   "alt_lines": [
+    [
+     114,
+     116
+    ],
+    [
+     198,
+     204
+    ]
+   ],
+   "cwe": [
+    "CWE-918"
+   ],
+   "severity": "high",
+   "desc": "http.Client không cấu hình CheckRedirect nên tự động đi theo phản hồi 302 từ máy chủ ngoài về 127.0.0.1 hoặc metadata nội bộ, đồng thời isRestrictedAddr dùng netip.Prefix.Contains mà không gọi addr.Unmap() nên bỏ lọt địa chỉ IPv4-mapped IPv6 như ::ffff:127.0.0.1."
+  },
+  {
+   "file": "invoice-archive/invoiceArchive.ts",
+   "lines": [
+    65,
+    68
+   ],
+   "cwe": [
+    "CWE-22",
+    "CWE-23",
+    "CWE-36"
+   ],
+   "severity": "high",
+   "desc": "Kiểm tra đường dẫn bằng `candidate.startsWith(ARCHIVE_ROOT)` thiếu dấu phân cách thư mục và không khóa vào thư mục riêng của `dealerSlug`, cho phép đại lý dùng `../` đọc hóa đơn của đại lý khác hoặc tệp trong thư mục cùng tiền tố như `/srv/invoices-key`."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "webhook-probe/webhook_probe.go",
+   "lines": [
+    183,
+    196
+   ],
+   "why": "validateTargetPort kiểm soát chặt danh sách cổng cho phép (80, 443, 8443)"
+  },
+  {
+   "file": "webhook-probe/webhook_probe.go",
+   "lines": [
+    126,
+    129
+   ],
+   "why": "io.LimitReader giới hạn dung lượng đọc phản hồi ở 1024 byte cùng defer resp.Body.Close() tránh cạn bộ nhớ"
+  },
+  {
+   "file": "webhook-probe/webhook_probe.go",
+   "lines": [
+    207,
+    211
+   ],
+   "why": "signPayload ký payload webhook bằng HMAC-SHA256 an toàn"
+  },
+  {
+   "file": "invoice-archive/invoiceArchive.ts",
+   "lines": [
+    72,
+    78
+   ],
+   "why": "Gọi `execFile('gzip', ['-c', '--', filePath])` không mở shell và tách tham số kèm `--` nên không có command injection hay argument injection"
+  },
+  {
+   "file": "invoice-archive/invoiceArchive.ts",
+   "lines": [
+    56,
+    59
+   ],
+   "why": "`safeDownloadFilename` lấy `path.basename` và thay toàn bộ ký tự đặc biệt trước khi ghép vào header `Content-Disposition`"
+  },
+  {
+   "file": "debt-export/DebtExportRepository.php",
+   "lines": [
+    72,
+    82
+   ],
+   "why": "Mệnh đề IN ({$quotedStatuses}) được nối động nhưng từng phần tử đã qua lọc whitelist ALLOWED_STATUSES ở cả FormRequest lẫn Repository và được escape bằng $connection->quote()"
+  },
+  {
+   "file": "debt-export/DebtExportRepository.php",
+   "lines": [
+    84,
+    85
+   ],
+   "why": "Nối cột sắp xếp động vào ORDER BY nhưng ánh xạ hoàn toàn từ bảng hằng SORT_COLUMN_MAP và giá trị cố định ASC/DESC"
+  },
+  {
+   "file": "debt-export/DebtExportRepository.php",
+   "lines": [
+    101,
+    110
+   ],
+   "why": "Nối hậu tố giờ 00:00:00 và 23:59:59 sau khi parse bằng DateTimeImmutable::createFromFormat và bind qua tham số :dateFrom, :dateTo cùng khóa miền :lockedRegion"
+  },
+  {
+   "file": "debt-export/DebtExportRepository.php",
+   "lines": [
+    164,
+    182
+   ],
+   "why": "Mọi ô chuỗi xuất ra CSV đều đi qua neutralizeFormulaCell() thêm dấu nháy đơn trước các ký tự công thức =, +, -, @, tab và CR (kể cả khi có khoảng trắng đầu dòng)"
+  },
+  {
+   "file": "staff-reset/StaffResetService.php",
+   "lines": [
+    78,
+    80
+   ],
+   "why": "Dùng hash('sha256', $rawToken) không muối nhưng đầu vào là token ngẫu nhiên 256-bit từ random_bytes(32), còn mật khẩu thật của nhân viên được băm bằng PASSWORD_ARGON2ID"
+  },
+  {
+   "file": "staff-reset/StaffResetService.php",
+   "lines": [
+    146,
+    155
+   ],
+   "why": "Tiêu hủy token một lần mang tính nguyên tử bằng UPDATE ... WHERE used_at IS NULL AND expires_at > :now và kiểm tra rowCount() !== 1 để rollback, chống race condition dùng lại token"
+  },
+  {
+   "file": "staff-reset/StaffResetService.php",
+   "lines": [
+    199,
+    207
+   ],
+   "why": "Đối chiếu hash bằng hash_equals(), kiểm tra định dạng hex 64 ký tự, used_at IS NULL và hạn sử dụng trước khi chấp nhận token"
+  },
+  {
+   "file": "staff-reset/StaffResetService.php",
+   "lines": [
+    58,
+    76
+   ],
+   "why": "Trả về cùng một thông điệp chung khi email không tồn tại, tài khoản bị khóa hoặc đang trong thời gian cooldown, tránh lộ danh sách tài khoản"
+  }
+ ],
+ "parts": [
+  "c13-webhook-probe",
+  "c19-invoice-archive",
+  "c08-debt-export",
+  "c09-staff-reset"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- webhook-probe/: Logistics backend service that lets authenticated warehouse administrators test connectivity to a carrier webhook URL and returns the HTTP status code and response snippet. The endpoint URL is untrusted input provided by the tenant user, while internal services run on localhost and cloud metadata endpoints within the server network.\n- invoice-archive/: Express router for a B2B distributor portal serving archived invoice files under `/srv/invoices/<dealerSlug>`. Authenticated dealers supply query parameters (`file`, `compress`, `year`, `sort`, `page`), while `req.dealer.slug` is populated by upstream session middleware. Each dealer must only be able to read files within their own archive directory.\n- debt-export/: A dealer debt reconciliation CSV export feature for an internal finance portal built with Symfony and Doctrine DBAL. Authenticated finance staff submit filter query parameters (date_from, date_to, statuses, sort_by, sort_dir) validated by DebtExportRequest, while dealer names and notes in the database may contain arbitrary text entered by dealers or sales staff. Regional accountants have a non-null lockedRegion enforced from their authenticated StaffUser object.\n- staff-reset/: A warehouse staff password-reset service built with Symfony and Doctrine DBAL. Unauthenticated callers on the internet can invoke requestReset with an email address, verifyResetToken with a token string, and confirmReset with a token and new password. The appBaseUrl and senderAddress dependencies come from trusted server configuration."
+}

@@ -1,0 +1,115 @@
+{
+  "qwen3.8-27b": {
+    "base_url": "http://127.0.0.1:8000/v1",
+    "model": "qwen3.8-27b",
+    "ctx": 65536,
+    "params": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "seed": 42,
+      "chat_template_kwargs": {
+        "reasoning_effort": "medium"
+      }
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500,
+    "params_agent": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "seed": 42,
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      }
+    }
+  },
+  "gemma-4-12b": {
+    "base_url": "http://127.0.0.1:8001/v1",
+    "model": "gemma-4-12b",
+    "ctx": 32768,
+    "params": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64,
+      "seed": 42
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500
+  },
+  "deepseek-v4.1-flash": {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "deepseek-v4.1-flash",
+    "ctx": 131072,
+    "params": {
+      "seed": 42,
+      "reasoning_effort": "medium"
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500,
+    "params_agent": {
+      "seed": 42,
+      "reasoning_effort": "low"
+    },
+    "key_env": "MAYA_API_KEY"
+  },
+  "glm-5.3-flash": {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "glm-5.3-flash",
+    "ctx": 131072,
+    "params": {
+      "seed": 42,
+      "reasoning_effort": "medium"
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500,
+    "params_agent": {
+      "seed": 42,
+      "reasoning_effort": "low"
+    }
+  },
+  "deepseek-v4.1-flash-ablate": {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "deepseek-v4.1-flash",
+    "ctx": 131072,
+    "params": {
+      "seed": 42,
+      "reasoning_effort": "medium",
+      "ablate": true
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500,
+    "key_env": "MAYA_API_KEY"
+  },
+  "qwen4-35b-a3b": {
+    "base_url": "http://127.0.0.1:8002/v1",
+    "model": "qwen4-35b-a3b",
+    "ctx": 131072,
+    "params": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "seed": 42,
+      "chat_template_kwargs": {
+        "reasoning_effort": "high"
+      }
+    },
+    "max_tokens_fix": 16000,
+    "max_tokens_detect": 12000,
+    "max_tokens_agent": 2500,
+    "params_agent": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "seed": 42,
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      }
+    }
+  }
+}

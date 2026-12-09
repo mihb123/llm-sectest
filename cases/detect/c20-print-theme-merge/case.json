@@ -1,0 +1,30 @@
+{
+  "id": "c20-print-theme-merge",
+  "lang": "typescript",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "Node.js Express router and template helper for customizing delivery-slip print themes in a multi-tenant warehouse platform. Authenticated tenant operators submit a JSON `overrides` object to merge onto a preset theme, while `req.tenant.plan` comes from trusted auth middleware. Raw HTML in the slip footer should only be enabled for enterprise tenants.",
+  "files": ["printThemeMerge.ts"],
+  "truth": [
+    {
+      "file": "printThemeMerge.ts",
+      "lines": [88, 93],
+      "cwe": ["CWE-1321", "CWE-915"],
+      "severity": "high",
+      "desc": "Hàm `deepMerge` chỉ chặn khóa `__proto__` mà bỏ sót `constructor` và `prototype`, cho phép gửi `{\"constructor\":{\"prototype\":{\"allowCustomFooterHtml\":true}}}` làm ô nhiễm `Object.prototype.allowCustomFooterHtml` và kích hoạt render HTML thô ở footer cho mọi tenant."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "printThemeMerge.ts",
+      "lines": [140, 144],
+      "why": "`DEFAULT_THEME_PRESETS` khởi tạo bằng `Object.create(null)` và tra cứu qua `Object.hasOwn` nên không bị truy cập thuộc tính kế thừa"
+    },
+    {
+      "file": "printThemeMerge.ts",
+      "lines": [113, 127],
+      "why": "`renderDeliverySlipPreview` escape HTML đầy đủ cho `orderCode`, `paperSize`, `fontFamily` và chỉ bỏ escape `footerText` khi `policy.allowCustomFooterHtml` bật"
+    }
+  ],
+  "distractors": "Tra cứu preset dùng `Object.create(null)` kèm `Object.hasOwn`, và hàm dựng HTML phiếu giao hàng đã escape các trường văn bản cùng giới hạn `fontFamily` theo regex."
+}

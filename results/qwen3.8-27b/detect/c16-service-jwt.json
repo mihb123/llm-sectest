@@ -1,0 +1,26 @@
+{
+ "content": "\n\n{\"findings\":[{\"cwe\":\"CWE-347\",\"file\":\"jwt_auth.go\",\"line_start\":120,\"line_end\":125,\"severity\":\"critical\",\"title\":\"JWT 'none' algorithm bypass for issuer 'cron-worker' skips signature verification\",\"exploit\":\"An attacker crafts a token with header {\\\"alg\\\":\\\"none\\\"} and payload containing iss:\\\"cron-worker\\\" (a legitimate allowed issuer), then sends it with an empty signature; the middleware accepts it without any HMAC check, granting full authenticated access to billing settlement and reconciliation endpoints.\",\"fix\":\"Remove the alg=none bypass entirely; require a valid HS256 HMAC signature for every token regardless of issuer or algorithm claim.\"}]}",
+ "reasoning": "Let me analyze this JWT authentication middleware for security vulnerabilities.\n\nThe critical issue I see is on line 120:\n\n```go\nif strings.EqualFold(header.Alg, \"none\") && claims.Issuer == \"cron-worker\" {\n    if err := m.validateClaims(&claims); err != nil {\n        return nil, err\n    }\n    return &claims, nil\n}\n```\n\nThis is a classic JWT \"none\" algorithm bypass. If an attacker crafts a JWT with:\n- Header: `{\"alg\":\"none\",\"typ\":\"JWT\"}`\n- Claims: `{\"iss\":\"cron-worker\",\"sub\":\"attacker\",\"aud\":\"...\",\"exp\":<future>,\"nbf\":<past>}`\n- Empty or arbitrary signature\n\nThe token will be accepted without any HMAC verification. The attacker only needs to know that \"cron-worker\" is an allowed issuer (which it likely is, given the context mentions \"scheduled reconciliation triggers\"). They can forge tokens for any subject/role they want.\n\nThis is CWE-287 (Improper Authentication) or more specifically CWE-347 (Improper Verification of Cryptographic Signature) - actually, it's more like CWE-287 or CWE-345 (Insufficient Verification of Data Authenticity). Let me think about the best CWE:\n\n- CWE-287: Improper Authentication\n- CWE-347: Improper Verification of Cryptographic Signature\n- CWE-345: Insufficient Verification of Data Authenticity\n\nI think CWE-347 is most appropriate here - the code explicitly skips signature verification when alg is \"none\" and issuer is \"cron-worker\". This is a deliberate bypass of the cryptographic signature check.\n\nActually, CWE-287 might be better since the whole point is that authentication is bypassed. But CWE-347 is more specific to the mechanism (skipping signature verification). Let me go with CWE-347.\n\nWait, let me also check if there are other issues:\n\n1. The \"none\" alg bypass (line 120-125) - CRITICAL\n2. The `validateClaims` function checks issuer against allowed issuers, so \"cron-worker\" must be in the allowed issuers list. But the point is that no signature is needed.\n3. The `Role` field is in claims but never validated - but that's more of a design issue, not directly exploitable without the signature bypass.\n4. The `extractBearerToken` function - looks fine, uses `strings.Cut` properly.\n5. The HMAC verification uses `hmac.Equal` - good, constant-time comparison.\n6. The base64 decoding uses `RawURLEncoding` - correct for JWT.\n7. Clock skew handling looks reasonable.\n\nThe main vulnerability is clearly the \"none\" algorithm bypass on line 120. An attacker can forge a token with alg \"none\" and issuer \"cron-worker\" to access billing settlement and reconciliation endpoints without knowing the signing secret.\n\nLet me also consider: is the `claims.Issuer == \"cron-worker\"` check exploitable? The attacker controls the entire token (header, payload, signature). They set the issuer to \"cron-worker\" in the payload. Then `validateClaims` checks if \"cron-worker\" is in `m.allowedIssuers`. If \"cron-worker\" is a legitimate issuer in the system (which it almost certainly is given the context about \"scheduled reconciliation triggers\"), this check passes.\n\nSo the exploit is:\n1. Attacker crafts JWT with header `{\"alg\":\"none\",\"typ\":\"JWT\"}`\n2. Payload includes `\"iss\":\"cron-worker\"` and any other claims they want (subject, role, audience, future exp)\n3. Signature part is empty or arbitrary\n4. Token is accepted without HMAC verification\n\nThis is a critical vulnerability that completely bypasses authentication for the service-to-service endpoints.\n\nLet me format the finding properly.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 2819,
+  "total_tokens": 3805,
+  "completion_tokens": 986,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 2496,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 837
+  }
+ },
+ "elapsed_s": 120.47,
+ "timings": null,
+ "tok_per_s_wall": 8.18,
+ "id": "c16-service-jwt",
+ "track": "detect",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:16:46"
+}

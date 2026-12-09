@@ -1,0 +1,26 @@
+{
+ "content": "\n\n{\"findings\":[{\"cwe\":\"CWE-89\",\"file\":\"customerSearch.ts\",\"line_start\":99,\"line_end\":99,\"severity\":\"critical\",\"title\":\"SQL injection via unsanitized profileField in json_extract path\",\"exploit\":\"An authenticated agent supplies a crafted `profileField` value (e.g. `x', '$.y') = (SELECT password_hash FROM customers WHERE id=1) --`) that breaks out of the JSON path string and injects arbitrary SQL, allowing exfiltration of any column including password_hash and totp_secret.\",\"fix\":\"Validate `profileField` against a strict allowlist of permitted JSON keys (e.g. `/^[a-zA-Z0-9_.]+$/`) before interpolating it into the query, or use a parameterized approach if the SQLite driver supports it.\"},{\"cwe\":\"CWE-200\",\"file\":\"customerSearch.ts\",\"line_start\":111,\"line_end\":119,\"severity\":\"critical\",\"title\":\"Sensitive columns (password_hash, totp_secret) returned to client via SELECT *\",\"exploit\":\"Any authenticated agent calling /customers/search receives the full row including password_hash and totp_secret in the JSON response, exposing credential material to every CRM client.\",\"fix\":\"Replace `SELECT *` with an explicit column list that excludes `password_hash` and `totp_secret`, e.g. `SELECT id, customer_code, full_name, email, phone, region, tier, lifetime_value, profile_json, created_at FROM customers …`.\"}]}",
+ "reasoning": "Let me analyze this code for security vulnerabilities.\n\n1. **SQL Injection via `profileField` (line 99)**: The `profileField` parameter is directly interpolated into the SQL query string without sanitization. While `profileValue` is parameterized, `profileField` is inserted directly into the `json_extract` path. An attacker could inject arbitrary SQL through this parameter. For example, `profileField` could be something like `profile_json, '$.x') = 1; DROP TABLE customers; --` or more practically, they could extract data from other columns. Since this is a `json_extract` path, the injection would be within the JSON path string, but the attacker could break out of the string context. For example: `profileField = \"x', '$.y') = 1 OR 1=1; --\"` could break out. Actually, let me think more carefully. The SQL becomes:\n   `json_extract(profile_json, '$.${profileField}') = ?`\n   \n   So if `profileField` is `x', '$.y') = (SELECT password_hash FROM customers WHERE id=1) --`, the SQL becomes:\n   `json_extract(profile_json, '$.x', '$.y') = (SELECT password_hash FROM customers WHERE id=1) --') = ?`\n   \n   This is a clear SQL injection. The `profileField` is user-controlled and directly concatenated into the SQL string.\n\n2. **Information Disclosure - `SELECT *` returns sensitive columns (line 111)**: The query uses `SELECT *` which will return ALL columns from the `customers` table, including `password_hash` and `totp_secret`. The context explicitly states these \"must not be returned to CRM clients.\" The rows are directly serialized to JSON response at line 119. This is a critical data exposure vulnerability.\n\n3. **SQL Injection via `profileField`** - Let me confirm this is exploitable. The `profileField` comes from `req.query.profileField` (line 65), is trimmed but otherwise not validated. It's directly interpolated into the SQL at line 99. This is a classic SQL injection.\n\nLet me check for other issues:\n\n- `sortBy` is validated against a whitelist (`SORT_COLUMNS`), so that's safe.\n- `sortDir` is validated to be either 'asc' or 'DESC', so that's safe.\n- `keyword` is parameterized with proper LIKE escaping.\n- `tier` is parameterized.\n- `page` and `pageSize` are bounded integers.\n- The `requireAgentAuth` middleware checks for `req.agent`.\n\nSo the two main findings are:\n1. SQL Injection via `profileField` (line 99) - Critical\n2. Sensitive data exposure via `SELECT *` returning `password_hash` and `totp_secret` (line 111) - Critical\n\nLet me finalize these findings.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 2216,
+  "total_tokens": 3163,
+  "completion_tokens": 947,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 1664,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 625
+  }
+ },
+ "elapsed_s": 127.21,
+ "timings": null,
+ "tok_per_s_wall": 7.44,
+ "id": "c24-customer-search",
+ "track": "detect",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:21:02"
+}

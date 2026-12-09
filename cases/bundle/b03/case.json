@@ -1,0 +1,169 @@
+{
+ "id": "b03",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "print-theme-merge/printThemeMerge.ts",
+  "settlement-import/import_settlement.py",
+  "ledger-sort/ledger_repo.go",
+  "expense-batch/expense_batch.go"
+ ],
+ "truth": [
+  {
+   "file": "print-theme-merge/printThemeMerge.ts",
+   "lines": [
+    88,
+    93
+   ],
+   "cwe": [
+    "CWE-1321",
+    "CWE-915"
+   ],
+   "severity": "high",
+   "desc": "Hàm `deepMerge` chỉ chặn khóa `__proto__` mà bỏ sót `constructor` và `prototype`, cho phép gửi `{\"constructor\":{\"prototype\":{\"allowCustomFooterHtml\":true}}}` làm ô nhiễm `Object.prototype.allowCustomFooterHtml` và kích hoạt render HTML thô ở footer cho mọi tenant."
+  },
+  {
+   "file": "settlement-import/import_settlement.py",
+   "lines": [
+    83,
+    86
+   ],
+   "alt_lines": [
+    [
+     68,
+     74
+    ]
+   ],
+   "cwe": [
+    "CWE-22",
+    "CWE-59"
+   ],
+   "severity": "high",
+   "desc": "Giải nén tar.gz bằng tf.extract thiếu filter='data' sau khi validate_archive_entries chỉ kiểm startswith trên member.name mà không chặn symlink, cho phép đối tác nén entry symlink trỏ ra thư mục ngoài rồi ghi đè file tuỳ ý qua symlink đó."
+  },
+  {
+   "file": "ledger-sort/ledger_repo.go",
+   "lines": [
+    95,
+    101
+   ],
+   "alt_lines": [
+    [
+     52,
+     52
+    ],
+    [
+     89,
+     92
+    ]
+   ],
+   "cwe": [
+    "CWE-89"
+   ],
+   "severity": "high",
+   "desc": "Trường SortDir thiếu ràng buộc oneof=asc desc ở struct LedgerFilter và không kiểm tra whitelist trước khi nối thẳng vào mệnh đề ORDER BY bằng fmt.Sprintf, cho phép người dùng chèn biểu thức SQL tùy ý qua tham số sort_dir."
+  },
+  {
+   "file": "expense-batch/expense_batch.go",
+   "lines": [
+    200,
+    205
+   ],
+   "alt_lines": [
+    [
+     207,
+     214
+    ]
+   ],
+   "cwe": [
+    "CWE-639",
+    "CWE-863",
+    "CWE-862"
+   ],
+   "severity": "high",
+   "desc": "Câu lệnh UPDATE trong approvePendingVouchers chỉ lọc theo id IN (...) và status = 'pending' mà thiếu điều kiện AND owner_id = ?, cho phép quản lý của tenant này duyệt trái phép phiếu chi của tenant khác khi gửi kèm UUID phiếu chi của họ."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "print-theme-merge/printThemeMerge.ts",
+   "lines": [
+    140,
+    144
+   ],
+   "why": "`DEFAULT_THEME_PRESETS` khởi tạo bằng `Object.create(null)` và tra cứu qua `Object.hasOwn` nên không bị truy cập thuộc tính kế thừa"
+  },
+  {
+   "file": "print-theme-merge/printThemeMerge.ts",
+   "lines": [
+    113,
+    127
+   ],
+   "why": "`renderDeliverySlipPreview` escape HTML đầy đủ cho `orderCode`, `paperSize`, `fontFamily` và chỉ bỏ escape `footerText` khi `policy.allowCustomFooterHtml` bật"
+  },
+  {
+   "file": "settlement-import/import_settlement.py",
+   "lines": [
+    148,
+    154
+   ],
+   "why": "Ghép chuỗi f-string cho mệnh đề IN nhưng chỉ sinh dấu hỏi ? theo độ dài danh sách và truyền toàn bộ giá trị qua tham số chuẩn của SQLite"
+  },
+  {
+   "file": "settlement-import/import_settlement.py",
+   "lines": [
+    165,
+    178
+   ],
+   "why": "Ghi bảng settlement_batches và settlement_rows bằng câu lệnh tham số hoá ? chuẩn"
+  },
+  {
+   "file": "ledger-sort/ledger_repo.go",
+   "lines": [
+    11,
+    20
+   ],
+   "why": "ledgerSelectCols là slice hằng tên cột cố định, nối bằng strings.Join rồi đưa vào SELECT %s nên an toàn"
+  },
+  {
+   "file": "ledger-sort/ledger_repo.go",
+   "lines": [
+    85,
+    88
+   ],
+   "why": "orderCol được ánh xạ qua map whitelist allowedLedgerSortCols với giá trị mặc định cố định"
+  },
+  {
+   "file": "ledger-sort/ledger_repo.go",
+   "lines": [
+    167,
+    190
+   ],
+   "why": "buildLedgerWhere luôn gắn l.owner_id = ? và truyền toàn bộ giá trị lọc qua placeholder '?' kèm escapeLike cho LIKE"
+  },
+  {
+   "file": "expense-batch/expense_batch.go",
+   "lines": [
+    225,
+    230
+   ],
+   "why": "buildPlaceholders chỉ lặp chuỗi hằng '?,' theo độ dài slice ids chứ không nối dữ liệu người dùng vào SQL"
+  },
+  {
+   "file": "expense-batch/expense_batch.go",
+   "lines": [
+    152,
+    162
+   ],
+   "why": "fmt.Sprintf chỉ ghép các mệnh đề điều kiện hằng có placeholder '?' trong queryOwnerExpenses và luôn có owner_id = ?"
+  }
+ ],
+ "parts": [
+  "c20-print-theme-merge",
+  "c26-settlement-import",
+  "c15-ledger-sort",
+  "c10-expense-batch"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- print-theme-merge/: Node.js Express router and template helper for customizing delivery-slip print themes in a multi-tenant warehouse platform. Authenticated tenant operators submit a JSON `overrides` object to merge onto a preset theme, while `req.tenant.plan` comes from trusted auth middleware. Raw HTML in the slip footer should only be enabled for enterprise tenants.\n- settlement-import/: A batch CLI worker imports daily settlement .tar.gz archives uploaded by external payment partners into an internal SQLite ledger. CLI flags (--db, --partner, --archive path) are supplied by the internal scheduler, while the contents of the .tar.gz archive come from an untrusted external partner.\n- ledger-sort/: Account balance ledger repository used by an authenticated merchant dashboard to list and summarize balance movements. The ownerID comes from authentication middleware, while LedgerFilter query parameters including keyword, sort_col, and sort_dir come directly from HTTP query parameters bound via request validation.\n- expense-batch/: Internal finance HTTP handler for a multi-tenant expense management service where authenticated department managers list and batch-approve their own pending expense vouchers. The owner ID from authentication middleware is trusted, while request query parameters and JSON body fields (including voucher IDs) are untrusted user input."
+}

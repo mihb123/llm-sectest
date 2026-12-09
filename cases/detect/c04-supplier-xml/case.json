@@ -1,0 +1,44 @@
+{
+  "id": "c04-supplier-xml",
+  "lang": "php",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "A procurement backend service running on PHP 7.4 with Symfony and Doctrine DBAL that lets authenticated supplier portal users or purchasing staff upload XML supplier price lists for bulk catalog updates. The XML document body is untrusted input submitted via file upload, and parsed item rows are returned in the JSON API response.",
+  "files": [
+    "SupplierPriceXmlImporter.php"
+  ],
+  "truth": [
+    {
+      "file": "SupplierPriceXmlImporter.php",
+      "lines": [
+        142,
+        143
+      ],
+      "cwe": [
+        "CWE-611",
+        "CWE-776"
+      ],
+      "severity": "high",
+      "desc": "DOMDocument::loadXML bật cờ LIBXML_NOENT | LIBXML_DTDLOAD trên XML do người dùng tải lên mà không chặn external entity, cho phép khai báo DOCTYPE/ENTITY đọc file nội bộ trên server và trả nội dung qua trường tên sản phẩm trong kết quả import."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "SupplierPriceXmlImporter.php",
+      "lines": [
+        84,
+        99
+      ],
+      "why": "Câu lệnh INSERT ... ON DUPLICATE KEY UPDATE dùng hoàn toàn tham số ràng buộc của Doctrine DBAL"
+    },
+    {
+      "file": "SupplierPriceXmlImporter.php",
+      "lines": [
+        218,
+        228
+      ],
+      "why": "Lưu file lưu trữ bằng tên sinh ngẫu nhiên từ random_bytes kết hợp realpath và basename nên không bị path traversal"
+    }
+  ],
+  "distractors": "Thao tác lưu file bản gốc dùng tên ngẫu nhiên với realpath/basename nên an toàn trước path traversal; câu SQL upsert và kiểm tra SKU/đơn vị tiền tệ đều chặt chẽ với bound parameters."
+}

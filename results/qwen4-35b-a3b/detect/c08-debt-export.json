@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-1236\",\"file\":\"DebtExportRepository.php\",\"line_start\":143,\"line_end\":154,\"severity\":\"medium\",\"title\":\"CSV injection via unescaped CR/LF inside neutralized cells\",\"exploit\":\"A dealer/sales user stores a note or dealer name containing a newline (e.g. \\\"paid\\\\n=HYPERLINK(...)\\\"); fputcsv only quotes the field, so the embedded CR/LF makes Excel split the record and interpret the next line's leading \\\"=\\\" as a live formula, which then runs when the accountant opens the export.\",\"fix\":\"Strip or encode CR/LF (and leading =, +, -, @) in every cell before writing, e.g. replace [\\\\r\\\\n]+ with a space and then apply the formula prefix neutralization.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 181,
+  "prompt_tokens": 4984,
+  "total_tokens": 5165,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 12.02,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 4769,
+  "prompt_ms": 6314.425,
+  "prompt_per_token_ms": 1.324056405955127,
+  "prompt_per_second": 755.2548331795848,
+  "predicted_n": 181,
+  "predicted_ms": 5480.229,
+  "predicted_per_token_ms": 30.44571666666667,
+  "predicted_per_second": 32.84534277673433
+ },
+ "tok_per_s_wall": 15.06,
+ "id": "c08-debt-export",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:03:52"
+}

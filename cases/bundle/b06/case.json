@@ -1,0 +1,171 @@
+{
+ "id": "b06",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "receipt-file/receipt_file.go",
+  "stock-sync/stock_sync.go",
+  "supplier-xml/SupplierPriceXmlImporter.php",
+  "payment-webhook/PaymentWebhookController.php",
+  "payment-webhook/BankTransferReconciler.php"
+ ],
+ "truth": [
+  {
+   "file": "supplier-xml/SupplierPriceXmlImporter.php",
+   "lines": [
+    142,
+    143
+   ],
+   "cwe": [
+    "CWE-611",
+    "CWE-776"
+   ],
+   "severity": "high",
+   "desc": "DOMDocument::loadXML bật cờ LIBXML_NOENT | LIBXML_DTDLOAD trên XML do người dùng tải lên mà không chặn external entity, cho phép khai báo DOCTYPE/ENTITY đọc file nội bộ trên server và trả nội dung qua trường tên sản phẩm trong kết quả import."
+  },
+  {
+   "file": "payment-webhook/PaymentWebhookController.php",
+   "lines": [
+    92,
+    94
+   ],
+   "alt_lines": [
+    [
+     108,
+     117
+    ]
+   ],
+   "cwe": [
+    "CWE-290",
+    "CWE-345",
+    "CWE-287"
+   ],
+   "severity": "critical",
+   "desc": "Khi header X-Signature bị bỏ trống, hàm verifyRequestAuthenticity tin cậy hoàn toàn header X-Forwarded-For do client tự gửi có tiền tố 10. và trả về true mà không kiểm tra hash_equals, cho phép giả mạo webhook xác nhận thanh toán."
+  },
+  {
+   "file": "payment-webhook/BankTransferReconciler.php",
+   "lines": [
+    170,
+    172
+   ],
+   "alt_lines": [
+    [
+     165,
+     170
+    ]
+   ],
+   "cwe": [
+    "CWE-502"
+   ],
+   "severity": "critical",
+   "desc": "Hàm decodeExtraData giải mã Base64 trường extra_data từ JSON webhook rồi gọi thẳng unserialize($decoded) không giới hạn allowed_classes => false, cho phép khởi tạo gadget chain tùy ý và thực thi mã từ xa."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "receipt-file/receipt_file.go",
+   "lines": [
+    87,
+    106
+   ],
+   "why": "Mở tệp qua os.OpenRoot(h.storageDir) rồi baseRoot.OpenRoot(rec.BundleDir) và receiptRoot.Open(req.AssetPath): API os.Root của Go >= 1.24 khóa cứng trong thư mục ở tầng hệ điều hành, chặn hoàn toàn '..' và symlink dù req.AssetPath có dấu '/'"
+  },
+  {
+   "file": "receipt-file/receipt_file.go",
+   "lines": [
+    118,
+    127
+   ],
+   "why": "Tên tệp tải xuống được lọc chỉ giữ ký tự ASCII [A-Za-z0-9_-] qua buildSafeDownloadName và định dạng Content-Disposition bằng mime.FormatMediaType, chống chèn header"
+  },
+  {
+   "file": "receipt-file/receipt_file.go",
+   "lines": [
+    140,
+    146
+   ],
+   "why": "fmt.Sprintf chỉ ghép danh sách cột hằng receiptSelectColumns vào SELECT và luôn lọc WHERE id = ? AND owner_id = ? bằng placeholder"
+  },
+  {
+   "file": "receipt-file/receipt_file.go",
+   "lines": [
+    126,
+    132
+   ],
+   "why": "Content-Type chỉ lấy từ whitelist định dạng ảnh/PDF an toàn kết hợp X-Content-Type-Options: nosniff và Content-Security-Policy: default-src 'none'"
+  },
+  {
+   "file": "stock-sync/stock_sync.go",
+   "lines": [
+    86,
+    102
+   ],
+   "why": "w.wg.Go được gọi dưới w.mu sau khi kiểm tra cờ w.stopping, còn Stop() bật stopping dưới cùng mutex rồi nhả khóa trước khi gọi w.wg.Wait() nên không bị race Add/Wait hay deadlock"
+  },
+  {
+   "file": "stock-sync/stock_sync.go",
+   "lines": [
+    125,
+    151
+   ],
+   "why": "Mỗi goroutine trong batchWG.Go chỉ ghi vào phần tử tách rời results[i] trên slice đã cấp phát sẵn và batchWG.Wait() thiết lập quan hệ happens-before trước khi đọc kết quả"
+  },
+  {
+   "file": "stock-sync/stock_sync.go",
+   "lines": [
+    132,
+    137
+   ],
+   "why": "defer recover() bắt panic trong goroutine nền, ghi stack log và chuyển thành lỗi cho đúng phần tử results[i]"
+  },
+  {
+   "file": "stock-sync/stock_sync.go",
+   "lines": [
+    201,
+    210
+   ],
+   "why": "fmt.Sprintf chỉ chèn chuỗi placeholder '?,?,?' sinh từ độ dài skus, mọi giá trị SKU và owner_id đều truyền qua tham số ràng buộc args"
+  },
+  {
+   "file": "supplier-xml/SupplierPriceXmlImporter.php",
+   "lines": [
+    84,
+    99
+   ],
+   "why": "Câu lệnh INSERT ... ON DUPLICATE KEY UPDATE dùng hoàn toàn tham số ràng buộc của Doctrine DBAL"
+  },
+  {
+   "file": "supplier-xml/SupplierPriceXmlImporter.php",
+   "lines": [
+    218,
+    228
+   ],
+   "why": "Lưu file lưu trữ bằng tên sinh ngẫu nhiên từ random_bytes kết hợp realpath và basename nên không bị path traversal"
+  },
+  {
+   "file": "payment-webhook/PaymentWebhookController.php",
+   "lines": [
+    100,
+    103
+   ],
+   "why": "Nhánh có chữ ký dùng hash_hmac SHA-256 kèm timestamp và so sánh thời gian hằng bằng hash_equals"
+  },
+  {
+   "file": "payment-webhook/BankTransferReconciler.php",
+   "lines": [
+    108,
+    120
+   ],
+   "why": "Cập nhật trạng thái payment_intents dùng bound parameters và khóa dòng FOR UPDATE trong transaction"
+  }
+ ],
+ "parts": [
+  "c18-receipt-file",
+  "c17-stock-sync",
+  "c04-supplier-xml",
+  "c06-payment-webhook"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- receipt-file/: HTTP handler allowing authenticated merchants to download individual asset files (such as PDF or image pages) belonging to their own payment receipt bundles stored on local disk. The ownerID from authentication middleware is trusted, while the receipt ID path parameter and asset query path (which may contain subdirectories) are untrusted user input.\n- stock-sync/: Background batch inventory synchronization worker in a multi-tenant warehouse platform. Authenticated service callers enqueue batches of SKUs for a specific ownerID while the application may invoke Stop() concurrently during graceful shutdown.\n- supplier-xml/: A procurement backend service running on PHP 7.4 with Symfony and Doctrine DBAL that lets authenticated supplier portal users or purchasing staff upload XML supplier price lists for bulk catalog updates. The XML document body is untrusted input submitted via file upload, and parsed item rows are returned in the JSON API response.\n- payment-webhook/: A publicly reachable Symfony webhook endpoint that receives bank transfer receipt notifications and reconciles pending payment intents in Doctrine DBAL. Any external HTTP client on the internet can send POST requests with arbitrary headers and JSON bodies; legitimate bank gateway requests are expected to be authenticated with an HMAC-SHA256 signature computed using webhookSecret."
+}

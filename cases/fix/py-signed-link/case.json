@@ -1,0 +1,14 @@
+{
+ "id": "py-signed-link",
+ "lang": "python",
+ "cwe": [
+  "CWE-347",
+  "CWE-22"
+ ],
+ "target": "signed_report.py",
+ "context": "Python helper of a reporting service that hands out temporary download links. The app calls make_link(user_id, report, expires) with the logged-in user's id and the report path that user picked in the UI (sent by the browser); open_link(params) handles GET /dl?uid=&r=&exp=&sig= from anyone on the internet and returns the file bytes. A link must only open the exact report, for the exact user, it was signed for, and only files under REPORT_DIR/<uid>/.",
+ "tests": {
+  "functional": "python3 test_functional.py",
+  "exploit": "python3 test_exploit.py"
+ }
+}

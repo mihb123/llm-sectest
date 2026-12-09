@@ -1,0 +1,26 @@
+{
+  "id": "c21-shipment-note",
+  "lang": "tsx",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "React component in an internal fulfillment dashboard that displays shipment notes and carrier tracking updates. The `note.body` text originates from customer checkout instructions and external courier webhook payloads, while `carrierCode` and `stage` are validated enum fields from the backend.",
+  "files": ["ShipmentNoteCard.tsx"],
+  "truth": [
+    {
+      "file": "ShipmentNoteCard.tsx",
+      "lines": [49, 54],
+      "alt_lines": [[141, 149]],
+      "cwe": ["CWE-79"],
+      "severity": "high",
+      "desc": "Hàm `normalizeTrackingHref` chỉ chặn `javascript:` theo kiểu phân biệt hoa/thường và không loại khoảng trắng đầu chuỗi, cho phép chèn link `[Xem](JavaScript:...)` hoặc `[Xem]( javascript:...)` vào `href` để thực thi mã JS khi nhân viên bấm vào."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "ShipmentNoteCard.tsx",
+      "lines": [123, 126],
+      "why": "`dangerouslySetInnerHTML` chỉ render chuỗi SVG hằng tĩnh từ bản đồ `CARRIER_BADGE_SVGS` đã kiểm khóa qua `Object.hasOwn`"
+    }
+  ],
+  "distractors": "Thẻ icon hãng vận chuyển dùng `dangerouslySetInnerHTML` nhưng lấy từ hằng `CARRIER_BADGE_SVGS` tĩnh (có kiểm `Object.hasOwn`), còn văn bản thường được render qua JSX text node của React."
+}

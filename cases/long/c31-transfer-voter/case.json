@@ -1,0 +1,56 @@
+{
+  "id": "c31-transfer-voter",
+  "lang": "php",
+  "difficulty": "hard",
+  "decoy": false,
+  "min_ctx": 32768,
+  "context": "This is an internal inter-regional inventory transfer API (PHP 7.4 / Symfony) for a national retail network operating North, Central, and South distribution hubs. Authenticated regional warehouse staff are assigned to specific warehouses in one region and must only perform operations authorized for their assigned facilities; HTTP request payloads, route IDs, and query filters from staff clients are untrusted. Database records, Symfony security tokens, and staff role/warehouse assignments loaded from the identity store are trusted.",
+  "files": [
+    "src/Entity/StockTransfer.php",
+    "src/Security/StaffUser.php",
+    "src/Request/TransferRequestParser.php",
+    "src/Controller/StockTransferController.php",
+    "src/Service/TransferService.php",
+    "src/Security/Voter/WarehouseVoter.php",
+    "src/Repository/StockTransferRepository.php",
+    "src/Repository/WarehouseInventoryRepository.php"
+  ],
+  "truth": [
+    {
+      "file": "src/Service/TransferService.php",
+      "lines": [245, 249],
+      "alt": [
+        {
+          "file": "src/Security/Voter/WarehouseVoter.php",
+          "lines": [73, 74]
+        }
+      ],
+      "cwe": ["CWE-863", "CWE-862", "CWE-285"],
+      "severity": "high",
+      "desc": "TransferService::confirmReceive kiểm tra quyền 'TRANSFER_EDIT' thay vì 'TRANSFER_RECEIVE'; trong WarehouseVoter quyền 'TRANSFER_EDIT' chỉ kiểm tra kho xuất nên nhân viên kho miền Bắc có thể tự xác nhận nhận hàng vào kho miền Nam mà không có quyền trên kho đích."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "src/Repository/StockTransferRepository.php",
+      "lines": [105, 122],
+      "why": "nối tên cột ORDER BY, hướng sắp xếp và WHERE động nhưng cột lấy từ whitelist hằng SORT_COLUMN_MAP, hướng chỉ nhận ASC/DESC và mọi giá trị đều bind tham số"
+    },
+    {
+      "file": "src/Repository/StockTransferRepository.php",
+      "lines": [174, 186],
+      "why": "dựng câu SQL báo cáo bằng sprintf với biểu thức nhóm ngày và metric động nhưng lấy hoàn toàn từ whitelist hằng GRANULARITY_SQL_MAP và METRIC_SQL_MAP, mọi giá trị lọc đều bind tham số"
+    },
+    {
+      "file": "src/Repository/WarehouseInventoryRepository.php",
+      "lines": [89, 102],
+      "why": "nối chuỗi placeholder cho mệnh đề IN trong câu SELECT FOR UPDATE nhưng chuỗi chỉ gồm các dấu ? do array_fill tạo ra và mọi tham số đều ép int kèm ParameterType::INTEGER"
+    },
+    {
+      "file": "src/Repository/WarehouseInventoryRepository.php",
+      "lines": [151, 168],
+      "why": "dùng sprintf nội suy tên cột tồn kho trong câu UPDATE nhưng tên cột lấy từ whitelist hằng LEDGER_COLUMN_MAP và mọi giá trị delta/ID đều bind tham số"
+    }
+  ],
+  "distractors": "Hai lớp Repository chứa 4 truy vấn DBAL thô có nối chuỗi ORDER BY, sprintf biểu thức GROUP BY/metric báo cáo, ghép placeholder IN cho FOR UPDATE và sprintf tên cột cập nhật tồn kho; tất cả đều an toàn vì tên cột/biểu thức lấy từ whitelist hằng cứng và dữ liệu người dùng đều bind tham số có kiểu."
+}

@@ -1,0 +1,16 @@
+# Go build cache dùng chung cho sandbox chấm fix (tạo lại tự động)
+.gocache/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Báo cáo pentest black-box nhắm app thật — không đưa lên repo công khai
+results/agent/
+
+# Log chạy máy cục bộ
+logs/*.log
+
+# Config CLI (chỉ ở ~/.config/sectest, nhắc lại cho chắc)
+config.json
+.env

@@ -1,0 +1,42 @@
+{
+  "id": "c28-signed-report",
+  "lang": "python",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "A reporting worker signs and serves temporary download links for per-tenant financial reports stored under a base directory. Authenticated tenants can request signed links for their own reports, and any caller can invoke the serve endpoint with query parameters (uid, rid, exp, sig, file).",
+  "files": ["signed_report.py"],
+  "truth": [
+    {
+      "file": "signed_report.py",
+      "lines": [135, 138],
+      "cwe": ["CWE-22"],
+      "severity": "high",
+      "desc": "resolve_artifact_path chỉ chặn '..' và '\\\\' rồi gọi os.path.join(report_root, rel_path), nên khi tham số file bắt đầu bằng '/' đường dẫn bị reset về gốc '/' cho phép đọc tệp tuỳ ý trên máy chủ."
+    },
+    {
+      "file": "signed_report.py",
+      "lines": [73, 75],
+      "cwe": ["CWE-347", "CWE-345"],
+      "severity": "high",
+      "desc": "compute_signature ký HMAC trên chuỗi ghép f'{user_id}{report_id}{expires_at}' không có dấu phân cách, gây va chạm chữ ký giữa các cặp như (uid=12, rid=3) và (uid=1, rid=23) giúp tải trộm báo cáo của người dùng khác."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "signed_report.py",
+      "lines": [80, 84],
+      "why": "Kiểm tra hạn dùng expires_at và đối chiếu chữ ký HMAC bằng hmac.compare_digest chống timing side-channel"
+    },
+    {
+      "file": "signed_report.py",
+      "lines": [90, 94],
+      "why": "Truy vấn bảng report_exports dùng tham số hoá ? và lọc đồng thời report_id lẫn owner_id"
+    },
+    {
+      "file": "signed_report.py",
+      "lines": [61, 64],
+      "why": "Làm sạch tên tệp cho header Content-Disposition bằng os.path.basename và regex ký tự an toàn"
+    }
+  ],
+  "distractors": "verify_signature so sánh chữ ký bằng hmac.compare_digest và kiểm tra hết hạn; fetch_report_record dùng SQLite parameterized query (?); sanitize_download_filename lọc tên tệp cho Content-Disposition và khóa ký được đọc từ biến môi trường có kiểm độ dài."
+}

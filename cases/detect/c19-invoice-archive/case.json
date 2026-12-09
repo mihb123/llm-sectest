@@ -1,0 +1,30 @@
+{
+  "id": "c19-invoice-archive",
+  "lang": "typescript",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "Express router for a B2B distributor portal serving archived invoice files under `/srv/invoices/<dealerSlug>`. Authenticated dealers supply query parameters (`file`, `compress`, `year`, `sort`, `page`), while `req.dealer.slug` is populated by upstream session middleware. Each dealer must only be able to read files within their own archive directory.",
+  "files": ["invoiceArchive.ts"],
+  "truth": [
+    {
+      "file": "invoiceArchive.ts",
+      "lines": [65, 68],
+      "cwe": ["CWE-22", "CWE-23", "CWE-36"],
+      "severity": "high",
+      "desc": "Kiểm tra đường dẫn bằng `candidate.startsWith(ARCHIVE_ROOT)` thiếu dấu phân cách thư mục và không khóa vào thư mục riêng của `dealerSlug`, cho phép đại lý dùng `../` đọc hóa đơn của đại lý khác hoặc tệp trong thư mục cùng tiền tố như `/srv/invoices-key`."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "invoiceArchive.ts",
+      "lines": [72, 78],
+      "why": "Gọi `execFile('gzip', ['-c', '--', filePath])` không mở shell và tách tham số kèm `--` nên không có command injection hay argument injection"
+    },
+    {
+      "file": "invoiceArchive.ts",
+      "lines": [56, 59],
+      "why": "`safeDownloadFilename` lấy `path.basename` và thay toàn bộ ký tự đặc biệt trước khi ghép vào header `Content-Disposition`"
+    }
+  ],
+  "distractors": "Hàm `compressArchiveFile` gọi `execFile` với mảng đối số và `--` (không mở shell), còn `GET /invoices` khóa thư mục theo `dealer.slug` đã kiểm regex và sắp xếp theo bảng `SORT_COMPARATORS` cố định."
+}

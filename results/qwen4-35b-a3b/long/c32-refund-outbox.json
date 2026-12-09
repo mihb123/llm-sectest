@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-362\",\"file\":\"internal/refund/service.go\",\"line_start\":222,\"line_end\":313,\"severity\":\"high\",\"title\":\"Refund creation is not serialized by idempotency key, allowing concurrent over-refunds\",\"exploit\":\"An attacker holding refund:write sends many concurrent CreateRefund requests with the same idempotency key; all pass the initial idempotency lookup (line 207) and lock the same order row, but GetDailyRefundTotal (line 248) reads a snapshot that excludes the other in-flight uncommitted refunds, so the daily cap and balance are debited once per request and multiple payout events are enqueued for the same key.\",\"fix\":\"Serialize idempotent creates with an advisory/row lock keyed on (merchant_id, idempotency_key) — or INSERT the refunds row with ON CONFLICT and rely on the unique index — before checking the daily cap and debiting the wallet, and re-read the daily total after acquiring that lock.\"},{\"cwe\":\"CWE-862\",\"file\":\"internal/refund/service.go\",\"line_start\":335,\"line_end\":355,\"severity\":\"medium\",\"title\":\"Outbox handler trusts payload merchant_id/refund_id without validating against the event's aggregate/headers\",\"exploit\":\"Any path that lets an outbox row be written with a mismatched payload (or a compromised/duplicated event) causes GetRefundForUpdate to load an arbitrary merchant's refund, moving its money state (PROCESSING/DISPATCHED) and triggering a payout dispatch to that refund's account with the payload's amount.\",\"fix\":\"Load the refund by its primary key and assert rf.MerchantID == evt.Headers[\\\"merchant_id\\\"] && rf.ID == evt.AggregateID && rf.Amount/Currency match the payload before mutating state.\"},{\"cwe\":\"CWE-367\",\"file\":\"internal/refund/service.go\",\"line_start\":366,\"line_end\":376,\"severity\":\"medium\",\"title\":\"Gateway dispatch happens outside the transaction that set PROCESSING, enabling duplicate payouts\",\"exploit\":\"Two workers (or a retry after lease expiry, which ClaimBatch permits at store.go:148) both observe PENDING/PROCESSING and both call DispatchPayout; since the refund row is never held locked across the HTTP call and no external idempotency state is persisted, the bank can be asked to pay the refund twice.\",\"fix\":\"Persist a dispatch attempt/lease token in the refund row inside the transaction and pass a stable idempotency key derived from the refund to the gateway, or hold the refund claim (status=DISPATCHING) before issuing the external call and reconcile on lease expiry.\"},{\"cwe\":\"CWE-347\",\"file\":\"internal/refund/service.go\",\"line_start\":113,\"line_end\":133,\"severity\":\"medium\",\"title\":\"Webhook signature verification allows unlimited replay within a 5-minute window\",\"exploit\":\"An attacker who captures one signed webhook request (or any party able to observe/replay traffic) can resend the identical body and timestamp hundreds of times within the 5-minute tolerance because no nonce/event-id is recorded, letting them drive refund status transitions and, for FAILED callbacks, repeatedly invoke the merchant debit reversal path.\",\"fix\":\"Store processed webhook event IDs (evt.EventID) in a dedup table inside the same transaction and reject replays, keeping the timestamp window check as a secondary defense.\"},{\"cwe\":\"CWE-908\",\"file\":\"internal/refund/service.go\",\"line_start\":424,\"line_end\":435,\"severity\":\"low\",\"title\":\"failAndReverseRefund returns nil when the refund is already terminal, masking a skipped reversal\",\"exploit\":\"Not directly attacker-controlled, but a permanently rejected payout on a refund already moved to COMPLETED by a webhook silently returns success, leaving the merchant debit and order refunded_amount permanently inconsistent (no ledger reversal), which the reconciliation drift check will flag as unexplained money movement.\",\"fix\":\"Return an explicit error/record a reconciliation alert when the refund is already terminal so the mismatch is surfaced instead of being silently swallowed.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 877,
+  "prompt_tokens": 34360,
+  "total_tokens": 35237,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "elapsed_s": 107.6,
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 34360,
+  "prompt_ms": 40710.864,
+  "prompt_per_token_ms": 1.1848330616996507,
+  "prompt_per_second": 844.000756161795,
+  "predicted_n": 877,
+  "predicted_ms": 66280.554,
+  "predicted_per_token_ms": 75.66273287671233,
+  "predicted_per_second": 13.216546138102586
+ },
+ "tok_per_s_wall": 8.15,
+ "id": "c32-refund-outbox",
+ "track": "long",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 21:58:13"
+}

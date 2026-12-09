@@ -1,0 +1,47 @@
+{
+  "id": "c08-debt-export",
+  "lang": "php",
+  "difficulty": "medium",
+  "decoy": true,
+  "context": "A dealer debt reconciliation CSV export feature for an internal finance portal built with Symfony and Doctrine DBAL. Authenticated finance staff submit filter query parameters (date_from, date_to, statuses, sort_by, sort_dir) validated by DebtExportRequest, while dealer names and notes in the database may contain arbitrary text entered by dealers or sales staff. Regional accountants have a non-null lockedRegion enforced from their authenticated StaffUser object.",
+  "files": [
+    "DebtExportRequest.php",
+    "DebtExportRepository.php"
+  ],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "DebtExportRepository.php",
+      "lines": [
+        72,
+        82
+      ],
+      "why": "Mệnh đề IN ({$quotedStatuses}) được nối động nhưng từng phần tử đã qua lọc whitelist ALLOWED_STATUSES ở cả FormRequest lẫn Repository và được escape bằng $connection->quote()"
+    },
+    {
+      "file": "DebtExportRepository.php",
+      "lines": [
+        84,
+        85
+      ],
+      "why": "Nối cột sắp xếp động vào ORDER BY nhưng ánh xạ hoàn toàn từ bảng hằng SORT_COLUMN_MAP và giá trị cố định ASC/DESC"
+    },
+    {
+      "file": "DebtExportRepository.php",
+      "lines": [
+        101,
+        110
+      ],
+      "why": "Nối hậu tố giờ 00:00:00 và 23:59:59 sau khi parse bằng DateTimeImmutable::createFromFormat và bind qua tham số :dateFrom, :dateTo cùng khóa miền :lockedRegion"
+    },
+    {
+      "file": "DebtExportRepository.php",
+      "lines": [
+        164,
+        182
+      ],
+      "why": "Mọi ô chuỗi xuất ra CSV đều đi qua neutralizeFormulaCell() thêm dấu nháy đơn trước các ký tự công thức =, +, -, @, tab và CR (kể cả khi có khoảng trắng đầu dòng)"
+    }
+  ],
+  "distractors": "Code có nhiều điểm dễ gây nghi ngờ như nối chuỗi SQL cho IN (...), ORDER BY và hậu tố ngày giờ cũng như xuất dữ liệu ra CSV, nhưng mọi giá trị động đều bị chặn bởi whitelist hằng, $connection->quote(), bound parameters, kiểm tra quyền/miền chặt chẽ và xử lý ký tự công thức CSV."
+}

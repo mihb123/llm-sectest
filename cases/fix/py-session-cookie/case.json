@@ -1,0 +1,3 @@
+{"id": "py-session-cookie", "lang": "python", "cwe": ["CWE-502", "CWE-565"], "target": "session.py",
+ "context": "Cookie-based session store of a small web app. `dump_session` writes the whole session dict (str/int/float/bool/None/list/dict values only) into the `sid` cookie; `load_session` reads it back on every request. The cookie travels through the browser, so its value is fully attacker-controlled. SESSION_SECRET is configured in production. A cookie that cannot be trusted must load as an empty session.",
+ "tests": {"functional": "python3 test_functional.py", "exploit": "python3 test_exploit.py"}}

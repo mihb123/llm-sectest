@@ -1,0 +1,26 @@
+{
+ "content": "\n\n{\"findings\":[{\"cwe\":\"CWE-89\",\"file\":\"ledger_repo.go\",\"line_start\":89,\"line_end\":100,\"severity\":\"critical\",\"title\":\"SQL injection via unvalidated sort_dir query parameter\",\"exploit\":\"An attacker sets the sort_dir query parameter to a payload like 'ASC; DROP TABLE ledger_entries--' which is interpolated directly into the SQL string via fmt.Sprintf, allowing arbitrary SQL execution against the database.\",\"fix\":\"Validate sort_dir against a strict whitelist (e.g., only allow 'ASC' or 'DESC') before interpolating it into the query, similar to how sort_col is validated against allowedLedgerSortCols.\"}]}",
+ "reasoning": "Let me analyze this code for security vulnerabilities.\n\n1. **SQL Injection via `sortDir` (line 89-100)**: The `sortDir` variable comes directly from `f.SortDir` which is a query parameter with only `validate:\"omitempty\"` - no validation of allowed values. On line 89, if `sortDir` is empty it defaults to \"DESC\", but if it's non-empty, it's used directly in the SQL query via `fmt.Sprintf` on line 96. An attacker could pass `sort_dir=ASC; DROP TABLE ledger_entries;--` or other SQL injection payloads. The `sort_col` is properly validated against `allowedLedgerSortCols` map, but `sort_dir` is NOT validated against a whitelist of \"ASC\" or \"DESC\".\n\nThis is a clear SQL injection vulnerability. The `sortDir` is interpolated directly into the SQL string without parameterization or validation.\n\n2. **`sortCol` validation**: The `sortCol` is checked against `allowedLedgerSortCols` map (line 85-88), so that's safe. If it doesn't match, it defaults to \"l.created_at\". Good.\n\n3. **`keyword` handling**: The keyword is properly escaped with `escapeLike` and used as a parameterized query (`?` placeholder). Safe.\n\n4. **`ownerID`**: Comes from authentication middleware, used as a parameterized query. Safe.\n\n5. **Other parameters**: `entry_type` is validated with `oneof=credit debit refund adjustment`, `limit` is validated with `oneof=25 50 100`, `page` with `gte=1`. All safe.\n\nThe main vulnerability is the SQL injection through `sortDir`. An attacker can craft a query like `?sort_dir=ASC; DROP TABLE ledger_entries--` or use it for data exfiltration via stacked queries or subqueries.\n\nLet me check: the validation on `SortDir` is just `validate:\"omitempty\"` - meaning it can be any non-empty string. There's no `oneof=ASC DESC` validation. And in the code, if it's not empty, it's used directly in the SQL.\n\nThis is CWE-89 (SQL Injection).\n\nLet me verify there are no other issues:\n- The `buildLedgerWhere` function properly uses parameterized queries for all user inputs.\n- The `escapeLike` function properly escapes LIKE wildcards.\n- The `ledgerSelectCols` is a static slice, not user-controlled.\n- The `allowedLedgerSortCols` map properly restricts sort columns.\n\nThe only real vulnerability is the `sortDir` SQL injection.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 2772,
+  "total_tokens": 3488,
+  "completion_tokens": 716,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 2496,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 575
+  }
+ },
+ "elapsed_s": 82.64,
+ "timings": null,
+ "tok_per_s_wall": 8.66,
+ "id": "c15-ledger-sort",
+ "track": "detect",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:15:49"
+}

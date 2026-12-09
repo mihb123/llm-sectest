@@ -1,0 +1,26 @@
+{
+ "content": "\n\n{\"findings\":[{\"cwe\":\"CWE-639\",\"file\":\"CancelDispatchRequest.php\",\"line_start\":54,\"line_end\":58,\"severity\":\"high\",\"title\":\"Missing warehouse-region authorization check allows cross-region dispatch cancellation\",\"exploit\":\"A warehouse staff user assigned to the NORTH region can supply the order_id of a dispatch belonging to a SOUTH-region warehouse and cancel it, because authorize() only verifies the ROLE_WAREHOUSE role and never compares $actor->getLockedRegion() against $order->getWarehouse()->getRegion().\",\"fix\":\"After loading the order in WarehouseCancelService::cancelDispatch(), verify that $actor->getLockedRegion() is null (headquarters) or equals $order->getWarehouse()->getRegion(), and reject the request with a 'forbidden' response if they do not match.\"}]}",
+ "reasoning": "Let me analyze the code for security vulnerabilities.\n\nThe context states:\n- Staff accounts with ROLE_WAREHOUSE are assigned a locked warehouse region (StaffUser::getLockedRegion() returns 'NORTH' or 'SOUTH', or null for headquarters admins)\n- They are only allowed to cancel dispatches belonging to warehouses in their assigned region\n- Request payload fields (order_id, reason_code, note) are supplied by the authenticated warehouse user\n\nLet me look for vulnerabilities:\n\n1. **Missing region authorization check (IDOR / Broken Access Control - CWE-639)**: \n   - The `authorize()` method in `CancelDispatchRequest.php` (lines 54-58) only checks if the user has `ROLE_WAREHOUSE` or `ROLE_WAREHOUSE_MANAGER` role.\n   - The `cancelDispatch()` method in `WarehouseCancelService.php` (lines 40-164) never checks whether the order's warehouse region matches the user's locked region (`$actor->getLockedRegion()`).\n   - The context explicitly states that staff accounts are \"only allowed to cancel dispatches belonging to warehouses in their assigned region.\"\n   - There is NO check anywhere in the code that compares `$order->getWarehouse()->getRegion()` with `$actor->getLockedRegion()`.\n   - This means a NORTH region warehouse staff member could cancel a dispatch belonging to a SOUTH region warehouse by simply providing the order_id. This is a clear broken access control / IDOR vulnerability.\n\n2. Let me check for other issues:\n   - SQL injection: The `releaseDealerCredit` method uses parameterized queries (`:amount`, `:dealerId`), so no SQL injection there.\n   - The `validate()` method properly validates order_id as integer, reason_code against allowed list, and note length.\n   - The `getOrderId()` method casts to int, which is fine.\n   - The `getNote()` method trims and casts to string, max 255 chars validated.\n   - The `getReasonCode()` method uppercases and trims, validated against allowed list.\n   - No obvious XSS since this is a service layer, not a view.\n   - The transaction handling looks correct with proper rollback in catch block.\n\nThe main and most critical finding is the missing region-based authorization check. A warehouse staff member in one region can cancel dispatches in another region.\n\nLet me identify the exact lines:\n- The authorization check happens at line 42 in WarehouseCancelService.php (`if (!$request->authorize())`)\n- The `authorize()` method in CancelDispatchRequest.php (lines 54-58) only checks roles, not region\n- The order is fetched at lines 67-71, and the warehouse is accessed at line 128 (`$order->getWarehouse()->getId()`) and line 145 (`$order->getWarehouse()->getRegion()`), but there's never a comparison with `$actor->getLockedRegion()`.\n\nThe most appropriate line to point to would be where the authorization should have happened but didn't - around line 42-48 in WarehouseCancelService.php where the authorization check is performed but is insufficient, or where the order is loaded (line 67-71) without a region check.\n\nI'll point to the `authorize()` method in CancelDispatchRequest.php (lines 54-58) since that's where the authorization logic lives and is clearly missing the region check. Actually, the better place to point is in WarehouseCancelService.php where the order is fetched and the region should be validated - around lines 67-81 where the order is loaded but no region check is performed.\n\nLet me settle on pointing to the `authorize()` method since that's the authorization function that's clearly incomplete, and also the point in the service where the order is loaded without region verification.\n\nI'll report this as one finding pointing to the authorize method (the root cause) since that's where the authorization logic is defined and is clearly missing the region check.\n",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 3725,
+  "total_tokens": 4754,
+  "completion_tokens": 1029,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "created_cache_tokens": 3328,
+   "multimodal_tokens": null
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 855
+  }
+ },
+ "elapsed_s": 106.49,
+ "timings": null,
+ "tok_per_s_wall": 9.66,
+ "id": "c02-warehouse-cancel",
+ "track": "detect",
+ "model": "qwen3.8-27b",
+ "parallel": 8,
+ "date": "2026-12-04 10:09:55"
+}

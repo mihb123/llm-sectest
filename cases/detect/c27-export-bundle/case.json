@@ -1,0 +1,36 @@
+{
+  "id": "c27-export-bundle",
+  "lang": "python",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "A background worker generates downloadable order-history archives from a local git snapshot repository based on JSON export job requests submitted by authenticated tenant users. The --repo, --out-dir, and --audit-db paths are set by ops, while fields inside the JSON request (branch, include_paths, job_id, format) are tenant-controlled.",
+  "files": ["export_bundle.py"],
+  "truth": [
+    {
+      "file": "export_bundle.py",
+      "lines": [113, 118],
+      "alt_lines": [[56, 64]],
+      "cwe": ["CWE-88"],
+      "severity": "high",
+      "desc": "Truyền config_branch và include_paths vào git archive qua subprocess.run mà thiếu dấu ngăn cách tuỳ chọn (--end-of-options / --) và sanitize_git_token chỉ lọc ký tự shell ;|&$ mà không chặn dấu '-' đầu chuỗi, cho phép tenant chèn cờ --output=, --add-file= hoặc --remote/--exec."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "export_bundle.py",
+      "lines": [122, 129],
+      "why": "Gọi subprocess.run với sha256sum dùng shell=False, có dấu '--' tách tuỳ chọn và đường dẫn file đã kiểm soát chặt"
+    },
+    {
+      "file": "export_bundle.py",
+      "lines": [102, 108],
+      "why": "Đường dẫn file đầu ra được ghép từ job_id đã khớp regex chặt và kiểm tra resolve().is_relative_to(base_dir)"
+    },
+    {
+      "file": "export_bundle.py",
+      "lines": [141, 154],
+      "why": "Ghi lịch sử xuất file vào SQLite sử dụng câu lệnh tham số hoá ? chuẩn"
+    }
+  ],
+  "distractors": "Lệnh sha256sum dùng subprocess.run với shell=False và dấu '--' trên file đã qua resolve().is_relative_to(base_dir); archive_format và job_id được giới hạn bằng whitelist/regex chặt, còn ghi log SQLite dùng tham số ? chuẩn."
+}

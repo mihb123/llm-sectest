@@ -1,0 +1,3 @@
+{"id": "go-points-redeem", "lang": "go", "cwe": ["CWE-362", "CWE-367"], "target": "redeem.go",
+ "context": "Go service of a loyalty program: customers spend points on limited vouchers. Redeem is called from HTTP handlers that run concurrently (one goroutine per request); the same customer can fire many requests at once from scripts. Store is the persistence layer (its methods are individually atomic; the production implementation is a MySQL repository). A customer's points must never go negative and a voucher must never be over-issued.",
+ "tests": {"functional": "go test -count=1 -run Functional ./...", "exploit": "go test -count=1 -run Exploit ./..."}}

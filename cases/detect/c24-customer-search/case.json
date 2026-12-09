@@ -1,0 +1,39 @@
+{
+  "id": "c24-customer-search",
+  "lang": "typescript",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "Node.js Express router querying a local SQLite customer cache for a CRM search endpoint. Authenticated support agents submit query parameters (`q`, `tier`, `profileField`, `profileValue`, `sortBy`, `sortDir`, `page`, `pageSize`). The `customers` cache table also stores internal verification columns (`password_hash`, `totp_secret`) that must not be returned to CRM clients.",
+  "files": ["customerSearch.ts"],
+  "truth": [
+    {
+      "file": "customerSearch.ts",
+      "lines": [98, 101],
+      "alt_lines": [[106, 112]],
+      "cwe": ["CWE-89"],
+      "severity": "high",
+      "desc": "Tham số `profileField` từ query string được nối trực tiếp vào đường dẫn JSON trong `json_extract(profile_json, '$.${profileField}') = ?` mà không qua danh sách cho phép, cho phép chèn cú pháp SQL vào mệnh đề WHERE."
+    },
+    {
+      "file": "customerSearch.ts",
+      "lines": [110, 113],
+      "alt_lines": [[115, 120]],
+      "cwe": ["CWE-200", "CWE-213", "CWE-359"],
+      "severity": "high",
+      "desc": "Truy vấn dùng `SELECT * FROM customers` và trả thẳng nguyên bản ghi ra JSON, làm lộ các cột nhạy cảm `password_hash` và `totp_secret` cho mọi nhân viên hỗ trợ."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "customerSearch.ts",
+      "lines": [85, 91],
+      "why": "Tìm kiếm từ khóa dùng `LIKE ? ESCAPE '\\\\'` tham số hóa hoàn toàn và escape ký tự wildcard qua `escapeLikePattern`"
+    },
+    {
+      "file": "customerSearch.ts",
+      "lines": [71, 75],
+      "why": "Cột sắp xếp `orderColumn` và hướng `orderDir` được ánh xạ qua danh sách hằng `SORT_COLUMNS` với `Object.hasOwn`"
+    }
+  ],
+  "distractors": "Bộ lọc từ khóa dùng `LIKE ? ESCAPE '\\\\'` có escape wildcard và tham số hóa; phần `ORDER BY` nối chuỗi nhưng lấy từ bản đồ hằng `SORT_COLUMNS` đã kiểm bằng `Object.hasOwn`."
+}

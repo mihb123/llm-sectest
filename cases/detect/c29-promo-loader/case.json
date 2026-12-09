@@ -1,0 +1,52 @@
+{
+ "id": "c29-promo-loader",
+ "lang": "python",
+ "difficulty": "easy",
+ "decoy": false,
+ "context": "A pricing CLI loads promotion rule tables from an ops-managed JSON file and caches the parsed catalog on disk on a multi-user Linux host where unprivileged local users share /tmp. The JSON config and optional SQLite overrides DB are maintained by ops, while local users on the host can access world-writable directories.",
+ "files": [
+  "promo_loader.py"
+ ],
+ "truth": [
+  {
+   "file": "promo_loader.py",
+   "lines": [
+    143,
+    146
+   ],
+   "alt_lines": [
+    [
+     132,
+     132
+    ]
+   ],
+   "cwe": [
+    "CWE-502",
+    "CWE-377",
+    "CWE-732",
+    "CWE-379"
+   ],
+   "severity": "high",
+   "desc": "load_catalog_cache nạp lại tệp cache đặt cố định tại /tmp/promo_rules.cache bằng pickle.loads sau khi chỉ kiểm tra CRC32, cho phép người dùng cục bộ ghi tệp pickle kèm CRC32 hợp lệ để thực thi mã tuỳ ý."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "promo_loader.py",
+   "lines": [
+    102,
+    107
+   ],
+   "why": "Truy vấn SQLite promo_rule_overrides dùng placeholder ? chuẩn cho tham số region"
+  },
+  {
+   "file": "promo_loader.py",
+   "lines": [
+    78,
+    89
+   ],
+   "why": "Đọc nguồn cấu hình bằng json.loads an toàn và kiểm tra chặt kiểu/khoảng giá trị từng quy tắc qua validate_rule_dict"
+  }
+ ],
+ "distractors": "Hàm load_db_overrides truy vấn SQLite với tham số ? chuẩn và load_rules_from_json phân tích cấu hình bằng json.loads kèm validate phạm vi discount_pct, region và ngày hiệu lực."
+}

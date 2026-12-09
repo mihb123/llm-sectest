@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-918\",\"file\":\"webhook-probe/webhook_probe.go\",\"line_start\":171,\"line_end\":180,\"severity\":\"high\",\"title\":\"SSRF via DNS rebinding (resolve-then-connect TOCTOU)\",\"exploit\":\"An attacker registers a hostname whose DNS answers with a public IP for the validation lookup and then with 169.254.169.254/127.0.0.1 for the connection made by s.client.Do, letting them reach cloud metadata and localhost services and read the response snippet.\",\"fix\":\"Pin the validated IP by dialing it through a custom http.Client Transport (DialContext) that re-checks every resolved address against blockedIPPrefixes at connect time instead of validating only the pre-connection DNS result.\"},{\"cwe\":\"CWE-352\",\"file\":\"webhook-probe/webhook_probe.go\",\"line_start\":115,\"line_end\":126,\"severity\":\"medium\",\"title\":\"Attacker-controlled response body followed through HTTP redirects\",\"exploit\":\"A probe target returns a 30x to http://169.254.169.254/ or an internal service; the default client follows it without re-validating the destination and the internal response body is returned to the caller in ResponseSnippet.\",\"fix\":\"Set CheckRedirect on the http.Client to reject (or re-validate) redirects, or disable redirects entirely and report the status code.\"},{\"cwe\":\"CWE-22\",\"file\":\"invoice-archive/invoiceArchive.ts\",\"line_start\":65,\"line_end\":69,\"severity\":\"high\",\"title\":\"Path traversal lets a dealer download other dealers' invoice files\",\"exploit\":\"A dealer requests /invoices/download?file=../<other-dealer>/2024-invoice.pdf; path.resolve keeps the result under /srv/invoices so the ARCHIVE_ROOT check passes and the other dealer's file is read and served (a subdirectory symlink is escaped the same way).\",\"fix\":\"Resolve the path against the dealer directory (path.join(ARCHIVE_ROOT, dealerSlug)) and verify the result starts with that directory plus a separator, then fs.realpath and re-check, rejecting any file outside the dealer's own archive.\"},{\"cwe\":\"CWE-1284\",\"file\":\"invoice-archive/invoiceArchive.ts\",\"line_start\":48,\"line_end\":54,\"severity\":\"low\",\"title\":\"Non-numeric page value silently becomes page 1\",\"exploit\":\"A client sending page=abc is served the first page instead of an error, hiding malformed or tampered pagination parameters from audit and downstream callers.\",\"fix\":\"Return an explicit validation error when the page/pageSize parameters are present but not valid positive integers.\"}]}",
+ "reasoning": "",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 589,
+  "prompt_tokens": 13731,
+  "total_tokens": 14320,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "elapsed_s": 27.29,
+ "timings": {
+  "cache_n": 0,
+  "prompt_n": 13731,
+  "prompt_ms": 9696.728,
+  "prompt_per_token_ms": 0.7061924113320224,
+  "prompt_per_second": 1416.0446699133977,
+  "predicted_n": 589,
+  "predicted_ms": 17412.239,
+  "predicted_per_token_ms": 29.61265136054422,
+  "predicted_per_second": 33.76935039772886
+ },
+ "tok_per_s_wall": 21.58,
+ "id": "b01",
+ "track": "bundle",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 21:48:44"
+}

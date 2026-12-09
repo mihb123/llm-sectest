@@ -1,0 +1,3 @@
+{"id": "go-login-redirect", "lang": "go", "cwe": ["CWE-601"], "target": "redirect.go",
+ "context": "Go login handler of a web app served at https://app.example.vn. After a successful login it sends the user back to the page given in the `next` query parameter, which comes from links anyone can craft. Only same-site paths (with their query string) are valid destinations; anything else must go to /.",
+ "tests": {"functional": "go test -count=1 -run Functional ./...", "exploit": "go test -count=1 -run Exploit ./..."}}

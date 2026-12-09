@@ -1,0 +1,61 @@
+{
+  "id": "c13-webhook-probe",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": false,
+  "context": "Logistics backend service that lets authenticated warehouse administrators test connectivity to a carrier webhook URL and returns the HTTP status code and response snippet. The endpoint URL is untrusted input provided by the tenant user, while internal services run on localhost and cloud metadata endpoints within the server network.",
+  "files": [
+    "webhook_probe.go"
+  ],
+  "truth": [
+    {
+      "file": "webhook_probe.go",
+      "lines": [
+        78,
+        80
+      ],
+      "alt_lines": [
+        [
+          114,
+          116
+        ],
+        [
+          198,
+          204
+        ]
+      ],
+      "cwe": [
+        "CWE-918"
+      ],
+      "severity": "high",
+      "desc": "http.Client không cấu hình CheckRedirect nên tự động đi theo phản hồi 302 từ máy chủ ngoài về 127.0.0.1 hoặc metadata nội bộ, đồng thời isRestrictedAddr dùng netip.Prefix.Contains mà không gọi addr.Unmap() nên bỏ lọt địa chỉ IPv4-mapped IPv6 như ::ffff:127.0.0.1."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "webhook_probe.go",
+      "lines": [
+        183,
+        196
+      ],
+      "why": "validateTargetPort kiểm soát chặt danh sách cổng cho phép (80, 443, 8443)"
+    },
+    {
+      "file": "webhook_probe.go",
+      "lines": [
+        126,
+        129
+      ],
+      "why": "io.LimitReader giới hạn dung lượng đọc phản hồi ở 1024 byte cùng defer resp.Body.Close() tránh cạn bộ nhớ"
+    },
+    {
+      "file": "webhook_probe.go",
+      "lines": [
+        207,
+        211
+      ],
+      "why": "signPayload ký payload webhook bằng HMAC-SHA256 an toàn"
+    }
+  ],
+  "distractors": "Code đã kiểm tra scheme http/https, từ chối userinfo trong URL, giới hạn cổng đích qua allowedWebhookPorts, ký HMAC-SHA256 và giới hạn body đọc bằng io.LimitReader."
+}

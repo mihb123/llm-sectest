@@ -1,0 +1,31 @@
+{
+ "content": "{\"findings\":[{\"cwe\":\"CWE-89\",\"file\":\"ledger_repo.go\",\"line_start\":95,\"line_end\":101,\"severity\":\"high\",\"title\":\"SQL injection via unsanitized sort_dir in ORDER BY clause\",\"exploit\":\"An authenticated merchant sends ?sort_dir=DESC,(CASE%20WHEN%20((SELECT%20SUBSTRING(password,1,1)%20FROM%20users)%3E'm'%20THEN%201%20ELSE%202%20END) so the attacker-controlled value is concatenated into the ORDER BY clause and enables blind boolean/time-based extraction of data from other tenants' rows.\",\"fix\":\"Validate SortDir against an allow-list (only \\\"ASC\\\"/\\\"DESC\\\", case-insensitive) and fall back to the default instead of interpolating the raw value into the query.\"}]}",
+ "reasoning": "We need to find the vulnerability: sortDir is user-controlled (f.SortDir) with only `omitempty` validation, and it's inserted directly into the query via fmt.Sprintf at line 96/100. That's SQL injection (CWE-89).\n\norderCol is safely mapped. So the injection is sortDir.\n\nAny other issues? Keyword escaping - escapeLike escapes backslash, %, _ but doesn't add an ESCAPE clause. In MySQL, backslash is default escape character, so it works; in Postgres, LIKE default has no escape character unless specified... Actually in Postgres, backslash is not special in LIKE by default (standard_conforming_strings). Hmm, the escaping could cause issues but not a security vulnerability per se — it's over-escaping, causing literal backslash matches, not injection. Not a security bug.\n\nownerID from auth middleware — parameterized, fine.\n\nPotential IDOR? ownerID is bound in query. Fine.\n\nAnother possible: SumPeriodTotals doesn't validate limit... not security.\n\nSo one finding: SQL injection via sortDir at lines 89-101 (the vulnerable operation at line 96/100).\n\nSeverity: high/critical. It's an authenticated merchant dashboard, injection allows reading other owners' data (e.g., ORDER BY (CASE WHEN ... ) or subqueries via `DESC, (SELECT ...)` — actually can inject e.g. \"ASC; ...\" but stacked queries usually not allowed with QueryContext. Still, blind injection possible via subquery in ORDER BY: `ORDER BY l.created_at ASC,(SELECT ...)` — actually you can inject `DESC, (CASE WHEN (SELECT ...) THEN 1 ELSE 2 END)` to extract other merchants' data. So critical/high. I'd say high.\n\nLet me give line 96 and 100 range. I'll say line_start 95, line_end 101 or 89-101. Point at line where vulnerable operation happens: the fmt.Sprintf query at lines 95-101. I'll use 95-101.\n\nMaybe also mention lack of validation on SortDir in the struct (line 52) — but the fix is in query construction. One finding is enough. Maybe include a second? EscapeLike without ESCAPE clause — not exploitable. I'll report just one.\n\nActually, could also consider: the ORDER BY injection is the only. Report one finding, severity high.",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 714,
+  "prompt_tokens": 2784,
+  "total_tokens": 3498,
+  "prompt_tokens_details": {
+   "cached_tokens": 215
+  }
+ },
+ "elapsed_s": 24.13,
+ "timings": {
+  "cache_n": 215,
+  "prompt_n": 2569,
+  "prompt_ms": 2239.405,
+  "prompt_per_token_ms": 0.8717029972752044,
+  "prompt_per_second": 1147.1797196130221,
+  "predicted_n": 714,
+  "predicted_ms": 20949.111,
+  "predicted_per_token_ms": 29.381642356241237,
+  "predicted_per_second": 34.03485713546508
+ },
+ "tok_per_s_wall": 29.58,
+ "id": "c15-ledger-sort",
+ "track": "detect",
+ "model": "qwen4-35b-a3b",
+ "parallel": 4,
+ "date": "2026-12-06 22:06:36"
+}

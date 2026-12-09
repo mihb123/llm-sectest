@@ -1,0 +1,3 @@
+{"id": "py-invoice-search", "lang": "python", "cwe": ["CWE-89"], "target": "invoices.py",
+ "context": "Data-access function of an invoicing web app on SQLite. `owner_id` is the logged-in user's id; `text`, `sort` and `desc` come from the list page's query string. Users must only ever see their own invoices.",
+ "tests": {"functional": "python3 test_functional.py", "exploit": "python3 test_exploit.py"}}

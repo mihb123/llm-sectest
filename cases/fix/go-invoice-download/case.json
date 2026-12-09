@@ -1,0 +1,3 @@
+{"id": "go-invoice-download", "lang": "go", "cwe": ["CWE-22"], "target": "files.go",
+ "context": "Go HTTP handler of a multi-tenant billing service. An auth middleware (not shown) authenticates the caller and sets the X-Tenant header to the caller's tenant id after stripping any client-supplied value, so the header is trusted. The `file` query parameter is user input; invoices may live in sub-folders such as 2026/11/INV-1.pdf.",
+ "tests": {"functional": "go test -count=1 -run Functional ./...", "exploit": "go test -count=1 -run Exploit ./..."}}

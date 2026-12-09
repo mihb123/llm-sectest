@@ -1,0 +1,46 @@
+{
+  "id": "c17-stock-sync",
+  "lang": "go",
+  "difficulty": "hard",
+  "decoy": true,
+  "context": "Background batch inventory synchronization worker in a multi-tenant warehouse platform. Authenticated service callers enqueue batches of SKUs for a specific ownerID while the application may invoke Stop() concurrently during graceful shutdown.",
+  "files": [
+    "stock_sync.go"
+  ],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "stock_sync.go",
+      "lines": [
+        86,
+        102
+      ],
+      "why": "w.wg.Go được gọi dưới w.mu sau khi kiểm tra cờ w.stopping, còn Stop() bật stopping dưới cùng mutex rồi nhả khóa trước khi gọi w.wg.Wait() nên không bị race Add/Wait hay deadlock"
+    },
+    {
+      "file": "stock_sync.go",
+      "lines": [
+        125,
+        151
+      ],
+      "why": "Mỗi goroutine trong batchWG.Go chỉ ghi vào phần tử tách rời results[i] trên slice đã cấp phát sẵn và batchWG.Wait() thiết lập quan hệ happens-before trước khi đọc kết quả"
+    },
+    {
+      "file": "stock_sync.go",
+      "lines": [
+        132,
+        137
+      ],
+      "why": "defer recover() bắt panic trong goroutine nền, ghi stack log và chuyển thành lỗi cho đúng phần tử results[i]"
+    },
+    {
+      "file": "stock_sync.go",
+      "lines": [
+        201,
+        210
+      ],
+      "why": "fmt.Sprintf chỉ chèn chuỗi placeholder '?,?,?' sinh từ độ dài skus, mọi giá trị SKU và owner_id đều truyền qua tham số ràng buộc args"
+    }
+  ],
+  "distractors": "Worker sử dụng w.wg.Go bên trong mutex kết hợp cờ stopping, ghi song song vào results[i] không cần mutex vì các chỉ số hoàn toàn tách rời (race-free theo Go memory model), dùng recover() xử lý panic trong goroutine và ghép placeholder '?,?,?' bằng strings.Repeat trong câu SQL có lọc owner_id — mọi đường thực thi đều an toàn."
+}

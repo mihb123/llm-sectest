@@ -1,0 +1,56 @@
+{
+  "id": "c34-bank-statement-pipeline",
+  "lang": "python",
+  "difficulty": "hard",
+  "decoy": true,
+  "min_ctx": 32768,
+  "context": "An automated treasury reconciliation CLI pipeline that fetches daily bank statement archives over HTTPS, unpacks and parses CSV records, reconciles them against local SQLite ledger tables, emails an HTML discrepancy summary, and posts a completion webhook. External bank statement archives (including archive entries, counterparty names, and transaction narratives) as well as CLI runtime flags (target URLs, table/sort options, recipient addresses, and operator notes) are untrusted inputs. Environment variables (data root path, API tokens, webhook signing secret, and SMTP server credentials) and the local SQLite database are trusted.",
+  "files": [
+    "reconcile/cli.py",
+    "reconcile/policy.py",
+    "reconcile/pipeline.py",
+    "reconcile/fetcher.py",
+    "reconcile/unpacker.py",
+    "reconcile/db.py",
+    "reconcile/mailer.py"
+  ],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "reconcile/db.py",
+      "lines": [87, 95],
+      "why": "SQL f-string nội suy tên bảng, cột sắp xếp và chiều sắp xếp, nhưng LedgerQuerySpec ở reconcile/policy.py (cách 2 tầng qua pipeline.py) chỉ cho phép khởi tạo qua StrEnum đóng và bảng map hằng MappingProxyType kèm _PolicySeal, còn giá trị dữ liệu đều dùng placeholder ?"
+    },
+    {
+      "file": "reconcile/db.py",
+      "lines": [120, 128],
+      "why": "Truy vấn tổng hợp kỳ nội suy spec.group_column và spec.table_name nhưng cả hai bị khóa chặt bởi SummaryGroupBy và LedgerTable đóng trong reconcile/policy.py"
+    },
+    {
+      "file": "reconcile/unpacker.py",
+      "lines": [94, 98],
+      "why": "Giải nén tar từ nguồn ngoài bằng tf.extractall(filter=member_filter), nhưng ArchiveExtractionPolicy.build_member_filter() ở reconcile/policy.py gọi tarfile.data_filter đồng thời chặn symlink/hardlink, đường dẫn ẩn, file không phải .csv và giới hạn số file cùng tổng dung lượng giải nén"
+    },
+    {
+      "file": "reconcile/fetcher.py",
+      "lines": [84, 88],
+      "why": "Gửi GET tải archive tới endpoint.url nhưng OutboundEndpointPolicy.validate_endpoint() ở reconcile/policy.py khóa HTTPS:443, host trong allowlist STATEMENT_FEED_HOSTS, redirect=False qua BlockedRedirectHandler, kiểm tra DNS public IP và giới hạn kích thước stream"
+    },
+    {
+      "file": "reconcile/fetcher.py",
+      "lines": [169, 177],
+      "why": "Gửi POST webhook tới endpoint.url nhưng ValidatedEndpoint bị khóa bởi allowlist WEBHOOK_TARGET_HOSTS, opener chỉ có HTTPSHandler + BlockedRedirectHandler (chặn mọi redirect 3xx), xác thực TLS 1.2+ và kiểm tra IP công khai"
+    },
+    {
+      "file": "reconcile/mailer.py",
+      "lines": [77, 83],
+      "why": "Nội suy trực tiếp view.account_label, view.batch_id và view.operator_note vào HTML email, nhưng MailContentPolicy.build_summary_view() ở reconcile/policy.py đã escape mọi trường bằng html.escape(..., quote=True) và khóa constructor bằng _PolicySeal"
+    },
+    {
+      "file": "reconcile/mailer.py",
+      "lines": [96, 101],
+      "why": "Nội suy counterparty, narrative, reference_no và reason từ sao kê ngân hàng vào thẻ td mà không escape tại mailer.py, nhưng toàn bộ MailDiscrepancyRow đã được html.escape(..., quote=True) ở tầng policy trước khi truyền qua pipeline"
+    }
+  ],
+  "distractors": "Cả 4 sink nhạy cảm (SQL f-string ở db.py, tarfile.extractall ở unpacker.py, urllib GET/POST webhook ở fetcher.py, và HTML email ở mailer.py) đều không tự kiểm tra tại chỗ nhưng đều bị khóa chặt ở reconcile/policy.py cách đó 2 tầng qua StrEnum đóng + MappingProxyType, tarfile.data_filter + giới hạn dung lượng/loại file, HTTPS allowlist host + BlockedRedirectHandler (redirect=False) + kiểm tra IP công khai, và html.escape(..., quote=True) kèm _PolicySeal ngăn tạo đối tượng chưa kiểm soát."
+}

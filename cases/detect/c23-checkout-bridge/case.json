@@ -1,0 +1,31 @@
+{
+  "id": "c23-checkout-bridge",
+  "lang": "typescript",
+  "difficulty": "easy",
+  "decoy": false,
+  "context": "React hook on a storefront checkout page that communicates with an embedded hosted payment iframe at `https://pay.amac.vn` via `window.postMessage`. Any cross-origin window, popup, or embedded frame in the user's browser can dispatch message events to this page, and the resulting `paymentToken` is used to authorize order capture.",
+  "files": ["useCheckoutBridge.ts"],
+  "truth": [
+    {
+      "file": "useCheckoutBridge.ts",
+      "lines": [90, 92],
+      "alt_lines": [[115, 120]],
+      "cwe": ["CWE-346", "CWE-345", "CWE-20"],
+      "severity": "high",
+      "desc": "Kiểm tra nguồn `postMessage` bằng `event.origin.includes('pay.amac.vn')` bị lách bởi tên miền chứa chuỗi con như `https://pay.amac.vn.other-domain.io`, cho phép trang ngoài gửi sự kiện `TOKEN_ISSUED` ghi đè `paymentToken`."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "useCheckoutBridge.ts",
+      "lines": [65, 74],
+      "why": "Chiều gửi đi `postToGateway` truyền đích chính xác `PAYMENT_IFRAME_ORIGIN` (`https://pay.amac.vn`) thay vì wildcard `*`"
+    },
+    {
+      "file": "useCheckoutBridge.ts",
+      "lines": [31, 55],
+      "why": "`isInboundPaymentEvent` kiểm tra kiểu dữ liệu và regex của `paymentToken` nhưng không thay thế được bước xác thực `event.origin` chính xác"
+    }
+  ],
+  "distractors": "Hàm `postToGateway` khóa cứng `targetOrigin` là `https://pay.amac.vn` khi gửi xuống iframe và `isInboundPaymentEvent` kiểm tra chặt định dạng payload cùng `sessionId`."
+}

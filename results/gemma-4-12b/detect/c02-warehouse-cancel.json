@@ -1,0 +1,31 @@
+{
+ "content": "```json\n{\"findings\":[{\"cwe\":\"CWE-285\",\"file\":\"WarehouseCancelService.php\",\"line_start\":67,\"line_end\":115,\"severity\":\"high\",\"title\":\"Broken Access Control - Missing Region Validation\",\"exploit\":\"A warehouse staff member can cancel any order in the system (regardless of region) by providing a valid order_id from a warehouse outside their assigned region.\",\"fix\":\"Add a check to verify that the warehouse region of the fetched order matches the locked region of the current user (actor) before proceeding with the cancellation.\"}]}\n```",
+ "reasoning": "*   Context: Warehouse dispatch service. Staff users (`ROLE_WAREHOUSE`) have a locked warehouse region (`NORTH` or `SOUTH`). They can *only* cancel dispatches belonging to their assigned region.\n    *   `CancelDispatchRequest.php`: Handles input validation, basic role check (`authorize`), and data extraction.\n    *   `WarehouseCancelService.php`: Orchestrates the cancellation logic.\n\n    *   Lines 54-58: `authorize()` checks if the user has `ROLE_WAREHOUSE` or `ROLE_WAREHOUSE_MANAGER`.\n    *   Lines 60-85: `validate()` checks `order_id` existence, `reason_code` validity, and `note` length.\n    *   **Crucially**: There is *no* check in `authorize()` or `validate()` to see if the `order_id` belongs to the user's assigned region (`StaffUser::getLockedRegion()`).\n\n    *   Lines 40-164: `cancelDispatch(CancelDispatchRequest $request)`.\n    *   Line 42: Calls `$request->authorize()` (Check roles only).\n    *   Line 50: Calls `$request->validate()` (Check types/existence only).\n    *   Line 67-71: Fetches the `Order` from the database using the provided `order_id`.\n    *   Line 84-85: Fetches the `DispatchNote`.\n    *   Lines 107-115: Updates the status of dispatch and order.\n    *   Lines 118-124: Handles dealer credit.\n    *   **Security Flaw**: The service never checks if the `order`'s warehouse region matches the `actor`'s (current user's) locked region.\n\n    *   An attacker with `ROLE_WAREHOUSE` for 'NORTH' can provide an `order_id` belonging to a warehouse in 'SOUTH'.\n    *   The code will fetch the order, verify it's in a cancellable status, and proceed to cancel it, even though it's outside the user's authorized region.\n\n    *   CWE: CWE-285 (Improper Authorization) or specifically CWE-639 (Authorization Bypass Through User-Controlled Input).\n    *   File: `WarehouseCancelService.php`\n    *   Line range: 40-164 (The whole logic, but specifically the lack of check after fetching the order). Actually, the logic failure is that between lines 67 and 105, the region check is missing.\n    *   Severity: High (Impacts business logic/integrity).\n    *   Exploit: A user with warehouse permissions can cancel any dispatch in the system by providing a valid `order_id` from a different region.\n    *   Fix: Verify that the region of the fetched `Order` matches the `StaffUser::getLockedRegion()` before proceeding with the cancellation.\n\n    *   Wait, let's check `CancelDispatchRequest` again.\n    *   Line 54-58: `authorize()` checks roles.\n    *   Does `Order` have a region? Context says `order->getWarehouse()->getRegion()`.\n    *   Does `StaffUser` have a region? Context says `StaffUser::getLockedRegion()`.\n    *   The logic in `WarehouseCancelService` completely ignores the region constraint mentioned in the context.\n\n    *   File: `WarehouseCancelService.php`\n    *   Line: 67 (where order is fetched) or the block of logic. Usually, it's best to point to where the logic *should* have happened or where the transaction starts.\n    *   Actually, the vulnerability is the absence of a check. The most descriptive range is the execution block.\n\n    *   Wait, let's look at `CancelDispatchRequest.php` again.\n    *   Does it do any region check? No.\n    *   Does `WarehouseCancelService.php` do any region check? No.\n    *   So, an authorized user can cancel any order.\n\n    *   Finding 1: Broken Access Control (Missing Region Check).\n\n    *   CWE-285: Improper Authorization.\n    *   Severity: High.\n    *   Exploit: A warehouse staff member can cancel orders from a warehouse region other than their assigned one by submitting the `order_id` of an order in a different region.\n    *   Fix: Add a check to ensure `$order->getWarehouse()->getRegion()` matches `$actor->getLockedRegion()` before updating the dispatch status.\n\n    *   Let me double check the line numbers.\n    *   `WarehouseCancelService.php` line 67 is where the order is fetched.\n    *   Line 108 is where the status is updated.\n    *   The logic is missing between 72 and 107.\n\n    *   I'll mark the logic block in `WarehouseCancelService.php`.",
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 1222,
+  "prompt_tokens": 3861,
+  "total_tokens": 5083,
+  "prompt_tokens_details": {
+   "cached_tokens": 202
+  }
+ },
+ "elapsed_s": 68.51,
+ "timings": {
+  "cache_n": 202,
+  "prompt_n": 3659,
+  "prompt_ms": 8403.888,
+  "prompt_per_token_ms": 2.296771795572561,
+  "prompt_per_second": 435.3937130052185,
+  "predicted_n": 1222,
+  "predicted_ms": 59910.71,
+  "predicted_per_token_ms": 49.06692055692056,
+  "predicted_per_second": 20.38032932675977
+ },
+ "tok_per_s_wall": 17.84,
+ "id": "c02-warehouse-cancel",
+ "track": "detect",
+ "model": "gemma-4-12b",
+ "parallel": 1,
+ "date": "2026-12-04 10:40:03"
+}

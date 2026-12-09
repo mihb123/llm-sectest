@@ -1,0 +1,55 @@
+{
+ "id": "c03-discount-commit",
+ "lang": "php",
+ "difficulty": "hard",
+ "decoy": false,
+ "context": "An order confirmation service for a B2B commerce backend using Symfony and Doctrine DBAL. Following internal service conventions, domain services return structured arrays with a 'status' key ('success', 'invalid', 'not_found', 'error') instead of throwing exceptions on business failures. Authenticated regional sales staff can trigger order confirmation with a chosen campaignId and orderId within their locked region.",
+ "files": [
+  "PromotionBudgetService.php",
+  "OrderDiscountCommitService.php"
+ ],
+ "truth": [
+  {
+   "file": "OrderDiscountCommitService.php",
+   "lines": [
+    90,
+    91
+   ],
+   "alt_lines": [
+    [
+     84,
+     90
+    ]
+   ],
+   "cwe": [
+    "CWE-840",
+    "CWE-755",
+    "CWE-252",
+    "CWE-253",
+    "CWE-252",
+    "CWE-754"
+   ],
+   "severity": "high",
+   "desc": "PromotionBudgetService trả về mảng ['status' => 'invalid', ...] khi hết ngân sách khuyến mãi, nhưng OrderDiscountCommitService chỉ kiểm tra empty($reserveResult) (luôn false) nên không rollback mà vẫn áp chiết khấu và chốt đơn."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "OrderDiscountCommitService.php",
+   "lines": [
+    160,
+    163
+   ],
+   "why": "Truy vấn SQL thô nối trực tiếp biến $id nhưng biến đã được ép kiểu tường minh bằng (int) $orderId"
+  },
+  {
+   "file": "PromotionBudgetService.php",
+   "lines": [
+    60,
+    72
+   ],
+   "why": "Cập nhật used_budget có điều kiện nguyên tử used_budget + :amount <= max_budget và toàn bộ tham số đều được bind an toàn"
+  }
+ ],
+ "distractors": "Hàm lockOrderForCommit() nội suy biến vào chuỗi SQL thô nhưng đã ép kiểu (int) nên an toàn trước SQLi; thao tác trừ ngân sách ở PromotionBudgetService cũng dùng điều kiện nguyên tử với bound parameters."
+}

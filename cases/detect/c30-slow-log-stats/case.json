@@ -1,0 +1,32 @@
+{
+  "id": "c30-slow-log-stats",
+  "lang": "python",
+  "difficulty": "medium",
+  "decoy": true,
+  "context": "An internal analytics CLI parses rotated slow_api.log and slow_api.log.gz files under a fixed platform log directory (--log-dir set by the service wrapper) and outputs latency summaries. Query options (--file, --group-by, --sort-by, --order, --min-ms, --status-min, --limit) and the logged request metadata come from untrusted dashboard users and external HTTP requests.",
+  "files": ["slow_log_stats.py"],
+  "truth": [],
+  "decoy_spans": [
+    {
+      "file": "slow_log_stats.py",
+      "lines": [42, 45],
+      "why": "Chuẩn hoá đường dẫn bằng Path.resolve(strict=True) và kiểm tra is_relative_to(log_root) sau khi chặn đường dẫn tuyệt đối nên không thể thoát khỏi LOG_DIR kể cả qua '..' hay symlink"
+    },
+    {
+      "file": "slow_log_stats.py",
+      "lines": [57, 64],
+      "why": "Giải nén tệp .gz bằng subprocess.run(['gzip', '-dc', '--', str(resolved_path)], shell=False) có dấu '--' tách tuỳ chọn và đường dẫn đã giới hạn trong log_root"
+    },
+    {
+      "file": "slow_log_stats.py",
+      "lines": [79, 85],
+      "why": "Dùng ast.literal_eval có giới hạn độ dài MAX_META_LEN và kiểm tra isinstance(..., dict) nên chỉ phân tích literal Python, không thực thi biểu thức tuỳ ý"
+    },
+    {
+      "file": "slow_log_stats.py",
+      "lines": [148, 160],
+      "why": "Nối tên cột và chiều sắp xếp vào câu SQL bằng f-string nhưng toàn bộ định danh lấy từ bảng ánh xạ hằng MappingProxyType (GROUP_COLUMNS, SORT_COLUMNS, SORT_DIRECTIONS), còn các giá trị lọc truyền qua tham số ?"
+    }
+  ],
+  "distractors": "Cả bốn điểm trông đáng ngờ đều an toàn: đường dẫn log được kiểm tra bằng resolve(strict=True).is_relative_to(log_root) và từ chối đường dẫn tuyệt đối; gọi gzip qua subprocess.run dùng shell=False cùng dấu '--'; siêu dữ liệu log phân tích bằng ast.literal_eval có giới hạn độ dài; câu SQL động chỉ nội suy định danh cột/chiều từ bảng hằng bất biến và ràng buộc toàn bộ giá trị qua placeholder ?."
+}

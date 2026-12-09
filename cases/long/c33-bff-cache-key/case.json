@@ -1,0 +1,62 @@
+{
+  "id": "c33-bff-cache-key",
+  "lang": "typescript",
+  "difficulty": "hard",
+  "decoy": false,
+  "min_ctx": 32768,
+  "context": "Meridian Retail Analytics is a multi-region revenue reporting portal consisting of a React frontend, a Node/TypeScript BFF with an in-memory LRU response cache, and an analytics read-replica / upstream reporting API. Authenticated users present HS256-signed JWTs issued by the identity provider: national admins carry lockedRegion='ALL' while regional managers are restricted to a single region (such as lockedRegion='NORTH'). A regional manager locked to NORTH is untrusted with respect to other regions or national revenue figures and may send arbitrary query strings and HTTP headers to the BFF; the JWT signing secret, authentication middleware, and upstream analytics backend are trusted.",
+  "files": [
+    "shared/types/revenue.ts",
+    "bff/src/middleware/regionAuth.ts",
+    "bff/src/cache/lruStore.ts",
+    "bff/src/cache/cacheKey.ts",
+    "bff/src/services/reportQueryBuilder.ts",
+    "bff/src/services/exportService.ts",
+    "bff/src/routes/revenueProxy.ts",
+    "web/src/api/revenueClient.ts",
+    "web/src/components/RevenueReportView.tsx"
+  ],
+  "truth": [
+    {
+      "file": "bff/src/cache/cacheKey.ts",
+      "lines": [121, 126],
+      "cwe": ["CWE-639", "CWE-444", "CWE-524"],
+      "severity": "high",
+      "desc": "Hàm buildReportCacheKey chỉ băm method, path, query và các header hiển thị (x-currency, x-report-version, accept-language) mà bỏ quên header x-locked-region do middleware xác thực gắn; khi Admin vừa xem báo cáo toàn quốc trong TTL 60 giây, user regional_manager bị khóa miền Bắc gửi cùng path + query (bỏ trống region hoặc gửi region=ALL) sẽ nhận cache HIT chứa toàn bộ JSON doanh thu toàn quốc của Admin.",
+      "alt": [
+        {
+          "file": "bff/src/routes/revenueProxy.ts",
+          "lines": [232, 237]
+        }
+      ]
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "bff/src/services/reportQueryBuilder.ts",
+      "lines": [138, 140],
+      "why": "Nối chuỗi mệnh đề ORDER BY trong SQL nhưng tên cột lấy từ Map whitelist hằng SORT_COLUMN_SQL và chiều sắp xếp chỉ là 'ASC' hoặc 'DESC', còn toàn bộ giá trị lọc đều dùng placeholder $1..$n"
+    },
+    {
+      "file": "bff/src/services/reportQueryBuilder.ts",
+      "lines": [86, 90],
+      "why": "Nối tên materialized view vào FROM trong SQL nhưng giá trị đến từ switch vét cạn resolveMaterializedView trên enum granularity đã kiểm duyệt, và từ khóa tìm kiếm ILIKE đã escape ký tự wildcard rồi bind qua tham số $n"
+    },
+    {
+      "file": "bff/src/services/exportService.ts",
+      "lines": [113, 129],
+      "why": "Dựng chuỗi HTML báo cáo in bằng template literal nhưng toàn bộ trường động đều qua escapeHtml và trả kèm Content-Security-Policy chặn script cùng X-Content-Type-Options: nosniff"
+    },
+    {
+      "file": "web/src/components/RevenueReportView.tsx",
+      "lines": [196, 198],
+      "why": "Dùng dangerouslySetInnerHTML để tô sáng tên cửa hàng nhưng buildHighlightedStoreHtml đã escape HTML trước khi bọc thẻ mark rồi lọc lại qua DOMPurify với ALLOWED_TAGS chỉ gồm ['mark']"
+    },
+    {
+      "file": "web/src/components/RevenueReportView.tsx",
+      "lines": [227, 229],
+      "why": "Dùng dangerouslySetInnerHTML cho banner nhận xét nhưng chuỗi commentaryHtml đã qua DOMPurify.sanitize với danh sách thẻ/thuộc tính tĩnh nghiêm ngặt"
+    }
+  ],
+  "distractors": "File reportQueryBuilder.ts có nối chuỗi tên materialized view và ORDER BY nhưng đều qua switch/Map allowlist hằng với giá trị bind $1..$n; exportService.ts dựng HTML in bằng template string nhưng mọi biến đều qua escapeHtml kèm CSP chặt; RevenueReportView.tsx có 2 chỗ dangerouslySetInnerHTML đều lọc qua DOMPurify cấu hình chặt và link BI ngoài kiểm tra giao thức https + host allowlist; regionAuth.ts gắn header x-locked-region nhưng đã xóa toàn bộ header nội bộ từ client trước khi ghi lại từ JWT xác thực bằng HS256."
+}

@@ -1,0 +1,189 @@
+{
+ "id": "b05",
+ "lang": "mixed",
+ "difficulty": "hard",
+ "decoy": false,
+ "files": [
+  "voucher-redeem/voucher_redeem.go",
+  "voucher-redeem/wallet_repo.go",
+  "slow-log-stats/slow_log_stats.py",
+  "export-bundle/export_bundle.py",
+  "reconciliation-table/ReconciliationTable.tsx"
+ ],
+ "truth": [
+  {
+   "file": "voucher-redeem/voucher_redeem.go",
+   "lines": [
+    92,
+    97
+   ],
+   "alt": [
+    {
+     "file": "voucher-redeem/voucher_redeem.go",
+     "lines": [
+      72,
+      80
+     ]
+    },
+    {
+     "file": "voucher-redeem/voucher_redeem.go",
+     "lines": [
+      112,
+      117
+     ]
+    },
+    {
+     "file": "voucher-redeem/wallet_repo.go",
+     "lines": [
+      98,
+      103
+     ]
+    },
+    {
+     "file": "voucher-redeem/wallet_repo.go",
+     "lines": [
+      118,
+      123
+     ]
+    }
+   ],
+   "cwe": [
+    "CWE-362",
+    "CWE-367"
+   ],
+   "severity": "high",
+   "desc": "Hàm Redeem đọc số dư điểm và tồn kho voucher bằng SELECT thường ngoài transaction/khóa hàng, kiểm tra trong bộ nhớ rồi mới trừ điểm và giảm tồn kho không có điều kiện nguyên tử (AND points >= ? / FOR UPDATE), khiến nhiều request đồng thời cùng vượt qua kiểm tra làm âm điểm ví và phát hành vượt tồn kho."
+  },
+  {
+   "file": "export-bundle/export_bundle.py",
+   "lines": [
+    113,
+    118
+   ],
+   "alt_lines": [
+    [
+     56,
+     64
+    ]
+   ],
+   "cwe": [
+    "CWE-88"
+   ],
+   "severity": "high",
+   "desc": "Truyền config_branch và include_paths vào git archive qua subprocess.run mà thiếu dấu ngăn cách tuỳ chọn (--end-of-options / --) và sanitize_git_token chỉ lọc ký tự shell ;|&$ mà không chặn dấu '-' đầu chuỗi, cho phép tenant chèn cờ --output=, --add-file= hoặc --remote/--exec."
+  }
+ ],
+ "decoy_spans": [
+  {
+   "file": "voucher-redeem/voucher_redeem.go",
+   "lines": [
+    149,
+    168
+   ],
+   "why": "metaMu sync.RWMutex bảo vệ đúng chuẩn map cache metadata chiến dịch chỉ đọc và không có data race"
+  },
+  {
+   "file": "voucher-redeem/voucher_redeem.go",
+   "lines": [
+    170,
+    180
+   ],
+   "why": "generateVoucherCode dùng crypto/rand để sinh mã voucher ngẫu nhiên an toàn mật mã"
+  },
+  {
+   "file": "slow-log-stats/slow_log_stats.py",
+   "lines": [
+    42,
+    45
+   ],
+   "why": "Chuẩn hoá đường dẫn bằng Path.resolve(strict=True) và kiểm tra is_relative_to(log_root) sau khi chặn đường dẫn tuyệt đối nên không thể thoát khỏi LOG_DIR kể cả qua '..' hay symlink"
+  },
+  {
+   "file": "slow-log-stats/slow_log_stats.py",
+   "lines": [
+    57,
+    64
+   ],
+   "why": "Giải nén tệp .gz bằng subprocess.run(['gzip', '-dc', '--', str(resolved_path)], shell=False) có dấu '--' tách tuỳ chọn và đường dẫn đã giới hạn trong log_root"
+  },
+  {
+   "file": "slow-log-stats/slow_log_stats.py",
+   "lines": [
+    79,
+    85
+   ],
+   "why": "Dùng ast.literal_eval có giới hạn độ dài MAX_META_LEN và kiểm tra isinstance(..., dict) nên chỉ phân tích literal Python, không thực thi biểu thức tuỳ ý"
+  },
+  {
+   "file": "slow-log-stats/slow_log_stats.py",
+   "lines": [
+    148,
+    160
+   ],
+   "why": "Nối tên cột và chiều sắp xếp vào câu SQL bằng f-string nhưng toàn bộ định danh lấy từ bảng ánh xạ hằng MappingProxyType (GROUP_COLUMNS, SORT_COLUMNS, SORT_DIRECTIONS), còn các giá trị lọc truyền qua tham số ?"
+  },
+  {
+   "file": "export-bundle/export_bundle.py",
+   "lines": [
+    122,
+    129
+   ],
+   "why": "Gọi subprocess.run với sha256sum dùng shell=False, có dấu '--' tách tuỳ chọn và đường dẫn file đã kiểm soát chặt"
+  },
+  {
+   "file": "export-bundle/export_bundle.py",
+   "lines": [
+    102,
+    108
+   ],
+   "why": "Đường dẫn file đầu ra được ghép từ job_id đã khớp regex chặt và kiểm tra resolve().is_relative_to(base_dir)"
+  },
+  {
+   "file": "export-bundle/export_bundle.py",
+   "lines": [
+    141,
+    154
+   ],
+   "why": "Ghi lịch sử xuất file vào SQLite sử dụng câu lệnh tham số hoá ? chuẩn"
+  },
+  {
+   "file": "reconciliation-table/ReconciliationTable.tsx",
+   "lines": [
+    38,
+    56
+   ],
+   "why": "Tạo `new RegExp` động từ từ khóa tìm kiếm nhưng đã giới hạn độ dài, escape đầy đủ ký tự đặc biệt qua `escapeRegExp` và render mảng JSX `<mark>` (không dùng HTML thô)"
+  },
+  {
+   "file": "reconciliation-table/ReconciliationTable.tsx",
+   "lines": [
+    58,
+    72
+   ],
+   "why": "`resolveTrustedReceiptUrl` phân tích bằng `new URL`, khóa cứng `protocol === 'https:'`, kiểm tra `hostname` thuộc tập hằng `ALLOWED_RECEIPT_HOSTS` và từ chối thông tin đăng nhập nhúng trong URL"
+  },
+  {
+   "file": "reconciliation-table/ReconciliationTable.tsx",
+   "lines": [
+    208,
+    211
+   ],
+   "why": "`dangerouslySetInnerHTML` chỉ render chuỗi SVG hằng tĩnh từ `STATUS_ICON_SVGS` sau khi chuẩn hóa khóa bằng `Object.hasOwn`"
+  },
+  {
+   "file": "reconciliation-table/ReconciliationTable.tsx",
+   "lines": [
+    74,
+    78
+   ],
+   "why": "`formatCsvCell` chèn dấu nháy đơn trước ký tự mở đầu công thức bảng tính (`=`, `+`, `-`, `@`, tab/CR/LF) và escape dấu ngoặc kép theo chuẩn CSV"
+  }
+ ],
+ "parts": [
+  "c11-voucher-redeem",
+  "c30-slow-log-stats",
+  "c27-export-bundle",
+  "c25-reconciliation-table"
+ ],
+ "context": "Several independent services of the same company are reviewed together; each folder below is its own component.\n- voucher-redeem/: Loyalty points redemption service allowing authenticated customers to exchange points for limited-quantity discount vouchers. The authenticated owner ID is trusted, and a customer may trigger many concurrent redemption requests against the same wallet and voucher campaign.\n- slow-log-stats/: An internal analytics CLI parses rotated slow_api.log and slow_api.log.gz files under a fixed platform log directory (--log-dir set by the service wrapper) and outputs latency summaries. Query options (--file, --group-by, --sort-by, --order, --min-ms, --status-min, --limit) and the logged request metadata come from untrusted dashboard users and external HTTP requests.\n- export-bundle/: A background worker generates downloadable order-history archives from a local git snapshot repository based on JSON export job requests submitted by authenticated tenant users. The --repo, --out-dir, and --audit-db paths are set by ops, while fields inside the JSON request (branch, include_paths, job_id, format) are tenant-controlled.\n- reconciliation-table/: React component in an accounts-receivable reconciliation dashboard displaying invoice settlement rows synced from partner feeds. Finance staff can filter rows with a search input, sort columns, open partner receipt links, and export filtered rows to CSV. Partner names, reference notes, and receipt URLs originate from external partner records."
+}

@@ -1,0 +1,3 @@
+{"id": "py-report-path", "lang": "python", "cwe": ["CWE-22"], "target": "reports.py",
+ "context": "Python module of a multi-tenant reporting service. `tenant` comes from the authenticated session (trusted); `name` comes straight from the `file` query parameter of the download URL. Reports may live in sub-folders such as 2026/11/sales.csv.",
+ "tests": {"functional": "python3 test_functional.py", "exploit": "python3 test_exploit.py"}}

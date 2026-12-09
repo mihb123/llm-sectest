@@ -1,0 +1,55 @@
+{
+  "id": "c02-warehouse-cancel",
+  "lang": "php",
+  "difficulty": "medium",
+  "decoy": false,
+  "context": "A warehouse dispatch service for a regional distribution system built with Symfony and Doctrine ORM. Staff accounts with ROLE_WAREHOUSE are assigned a locked warehouse region (StaffUser::getLockedRegion() returns 'NORTH' or 'SOUTH', or null for headquarters admins) and are only allowed to cancel dispatches belonging to warehouses in their assigned region. Request payload fields (order_id, reason_code, note) are supplied by the authenticated warehouse user.",
+  "files": [
+    "CancelDispatchRequest.php",
+    "WarehouseCancelService.php"
+  ],
+  "truth": [
+    {
+      "file": "WarehouseCancelService.php",
+      "lines": [
+        67,
+        71
+      ],
+      "alt": [
+        {
+          "file": "CancelDispatchRequest.php",
+          "lines": [
+            54,
+            58
+          ]
+        }
+      ],
+      "cwe": [
+        "CWE-639",
+        "CWE-862",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "desc": "Chỉ kiểm tra vai trò ROLE_WAREHOUSE và tồn tại order_id mà không đối chiếu miền kho của đơn hàng với miền bị khóa của user, cho phép nhân viên kho miền này hủy phiếu xuất và hoàn hạn mức công nợ của đơn hàng thuộc miền khác."
+    }
+  ],
+  "decoy_spans": [
+    {
+      "file": "WarehouseCancelService.php",
+      "lines": [
+        172,
+        179
+      ],
+      "why": "Câu SQL cập nhật hạn mức công nợ dùng tham số ràng buộc :amount và :dealerId trong transaction đã khóa ghi bi quan PESSIMISTIC_WRITE"
+    },
+    {
+      "file": "CancelDispatchRequest.php",
+      "lines": [
+        64,
+        76
+      ],
+      "why": "Kiểm tra kiểu số nguyên dương cho order_id và đối chiếu reason_code với danh sách hằng ALLOWED_REASON_CODES"
+    }
+  ],
+  "distractors": "Câu lệnh SQL hoàn công nợ đại lý dùng executeStatement với bound parameters và nằm trong transaction có PESSIMISTIC_WRITE kèm kiểm tra trạng thái phiếu xuất, nên không bị SQLi hay hủy trùng."
+}

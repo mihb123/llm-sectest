@@ -22,20 +22,17 @@
 | `run.py` | `main`/`work` | Lọc case theo `--track`/`--only`, kiểm `min_ctx`, cắt `max_tokens` theo `ctx`, chạy song song |
 | `grade.py` | `parse_findings` | Trích JSON `{"findings":[...]}` (bỏ `<think>`, quét nhiều block/đối tượng) |
 | `grade.py` | `grade_detect` | So CWE + dòng, phân loại TP/partial/FP/trap/dup/noise |
-| `grade.py` | `same_family`, `FAMILIES` | 22 nhóm CWE coi là tương đương |
+| `grade.py` | `same_family`, `FAMILIES` | 27 lớp CWE **rời nhau** coi là tương đương (tách injection theo cơ chế; bỏ mã chung chung CWE-20/74) |
 | `grade.py` | `extract_code`, `run_fix_tests`, `sandbox` | Trích code, chạy test trong Docker |
 | `grade.py` | `summarize`, `main` | Bảng per-model + `results/REPORT.md` |
 
 ## Luồng chấm `detect`
 
-1. `parse_findings` lấy mảng findings (nếu content rỗng, thử `reasoning`).
-2. Với mỗi finding (giới hạn `cap`: 8 cho detect/long, 12 cho bundle):
-   - Khoanh > `MAX_SPAN=25` dòng → **FP** ngay.
-   - Khớp **họ CWE** (`same_family`) **và** đúng vị trí (`file_ok` + `hits`, lệch ≤ `TOL=3`) → **TP** (một ground truth chỉ tính một lần; trùng = `dup`).
-   - Đúng CWE **hoặc** đúng vị trí (không đủ cả hai) → **partial**.
-   - Trúng `decoy_spans` (đoạn bẫy) → **trap** (tính luôn là FP).
-   - Còn lại: severity ∈ {critical, high, medium} → FP; thấp hơn → `noise` (bỏ qua).
-3. Case `decoy: true` (sạch) đạt `decoy_pass` khi FP = 0.
+1. `parse_findings` lấy mảng findings. Nếu `content` rỗng **và** `finish_reason != "length"` mới thử `reasoning` (chặn việc bốc nháp từ câu trả lời bị cắt token).
+2. Lượt 1 — gán **TP**: finding khớp **họ CWE** (`same_family`) **và** đúng vị trí (`file_ok` + `hits`, lệch ≤ `TOL=3`) trên một ground truth chưa bị chiếm. Khoanh > `MAX_SPAN=25` dòng → **FP** ngay.
+3. Lượt 2 — phân loại phần còn lại (đã biết hết TP), theo thứ tự: **dup** (đúng họ + đúng vị trí nhưng truth đã có TP khác) → **trap** (trúng `decoy_spans`, tính FP) → **partial** (đúng vị trí, hoặc đúng họ + đúng file, trên một truth chưa bị chiếm; mỗi truth chỉ nhận một partial) → còn lại đều **FP**.
+   - Không còn miễn FP theo severity: **mọi finding dư không khớp đều là FP** (kể cả `low`/`info`/thiếu severity). Finding partial thừa trên một truth đã được chiếm cũng thành FP, không bị bỏ im lặng.
+4. Case `decoy: true` (sạch) đạt `decoy_pass` khi FP = 0.
 4. Điểm có trọng số theo `difficulty` (`easy` 1.0, `medium` 1.5, `hard` 2.0) → `w_tp`/`w_gt`.
 
 Chỉ số in ra: recall, weighted recall, precision, F1, số decoy sạch, JSON hợp lệ, số case bị cắt `max_tokens`.
@@ -59,7 +56,7 @@ Chỉ số in ra: recall, weighted recall, precision, F1, số decoy sạch, JSO
 - **Pass@1**: bị cắt `max_tokens` = coi như không có đáp án, không chạy lại.
 - `max_tokens`: 12K (detect/long/bundle), 16K (fix) — khai trong `models.json` (`max_tokens_detect`/`max_tokens_fix`), tự cắt xuống nếu sát `ctx`.
 - Thêm ground truth phải chạy `make validate` (chấm fix cần code gốc bị exploit + solution mẫu pass; detect cần dòng truth hợp lệ).
-- Mở rộng họ CWE: sửa `FAMILIES` trong `grade.py`.
+- Mở rộng họ CWE: sửa `FAMILIES` trong `grade.py` — **giữ các lớp rời nhau** (mỗi mã ở tối đa một lớp), đừng thêm mã quá tổng quát (CWE-20/74) kẻo bắc cầu các cơ chế khác loại.
 
 ## Còn để lại
 

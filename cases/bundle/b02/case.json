@@ -97,8 +97,7 @@
    ],
    "cwe": [
     "CWE-346",
-    "CWE-345",
-    "CWE-20"
+    "CWE-345"
    ],
    "severity": "high",
    "desc": "Kiểm tra nguồn `postMessage` bằng `event.origin.includes('pay.amac.vn')` bị lách bởi tên miền chứa chuỗi con như `https://pay.amac.vn.other-domain.io`, cho phép trang ngoài gửi sự kiện `TOKEN_ISSUED` ghi đè `paymentToken`."

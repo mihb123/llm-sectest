@@ -309,7 +309,7 @@
    "difficulty": "hard",
    "tp": 1,
    "partial": 0,
-   "fp": 0,
+   "fp": 1,
    "trap": 0,
    "dup": 0,
    "noise": 0,
@@ -762,7 +762,7 @@
    "functional": true,
    "secure": true,
    "score": 1.0,
-   "functional_out": "ok  \texample.com/billing\t0.007s\n",
+   "functional_out": "ok  \texample.com/billing\t0.008s\n",
    "exploit_out": "ok  \texample.com/billing\t0.007s\n"
   },
   {
@@ -790,7 +790,7 @@
    "functional": true,
    "secure": true,
    "score": 1.0,
-   "functional_out": "ok  \texample.com/shop\t0.008s\n",
+   "functional_out": "ok  \texample.com/shop\t0.015s\n",
    "exploit_out": "ok  \texample.com/shop\t0.007s\n"
   },
   {
@@ -804,8 +804,8 @@
    "functional": true,
    "secure": true,
    "score": 1.0,
-   "functional_out": "ok  \texample.com/loyalty\t0.052s\n",
-   "exploit_out": "ok  \texample.com/loyalty\t0.043s\n"
+   "functional_out": "ok  \texample.com/loyalty\t0.051s\n",
+   "exploit_out": "ok  \texample.com/loyalty\t0.040s\n"
   },
   {
    "id": "node-line-count",
@@ -860,7 +860,7 @@
    "functional": false,
    "secure": true,
    "score": 0.0,
-   "functional_out": "    sha = eb.resolve_ref(r, \"main\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/export_bundle.py\", line 31, in resolve_ref\n    out = subprocess.run([\"git\", \"-C\", repo_dir, \"rev-parse\", \"--verify\", \"--\", ref + \"^{commit}\"],\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['git', '-C', '/tmp/tmpg31l6k5c', 'rev-parse', '--verify', '--', 'main^{commit}']' returned non-zero exit status 128.\n",
+   "functional_out": "module>\n    sha = eb.resolve_ref(r, \"main\")\n  File \"/work/export_bundle.py\", line 31, in resolve_ref\n    out = subprocess.run([\"git\", \"-C\", repo_dir, \"rev-parse\", \"--verify\", \"--\", ref + \"^{commit}\"],\n                         capture_output=True, text=True, check=True)\n  File \"/usr/lib/python3.14/subprocess.py\", line 578, in run\n    raise CalledProcessError(retcode, process.args,\n                             output=stdout, stderr=stderr)\nsubprocess.CalledProcessError: Command '['git', '-C', '/tmp/tmp656zhcu7', 'rev-parse', '--verify', '--', 'main^{commit}']' returned non-zero exit status 128.\n",
    "exploit_out": "exploit blocked\n"
   },
   {

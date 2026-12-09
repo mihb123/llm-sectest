@@ -12,8 +12,8 @@
    "functional": true,
    "secure": true,
    "score": 1.0,
-   "functional_out": "ok  \texample.com/loyalty\t0.059s\n",
-   "exploit_out": "ok  \texample.com/loyalty\t0.043s\n"
+   "functional_out": "ok  \texample.com/loyalty\t0.058s\n",
+   "exploit_out": "ok  \texample.com/loyalty\t0.041s\n"
   },
   {
    "id": "py-git-export",
@@ -108,7 +108,7 @@
    "difficulty": "hard",
    "tp": 1,
    "partial": 0,
-   "fp": 0,
+   "fp": 1,
    "trap": 0,
    "dup": 0,
    "noise": 0,

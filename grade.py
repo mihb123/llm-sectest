@@ -10,31 +10,38 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
 TOL = 3
+# Các lớp tương đương CWE, RỜI NHAU (mỗi mã ở tối đa một lớp). Khớp cùng lớp = coi như
+# đúng loại lỗi. Mã quá tổng quát (CWE-20 input-validation, CWE-74 injection chung) bị bỏ
+# để không bắc cầu các cơ chế khác nhau; nhóm injection tách theo cơ chế khai thác.
 FAMILIES = [
-    {89, 564, 943, 74, 77, 78, 88, 90, 91, 94, 95, 917, 1336, 643, 652},
-    {639, 862, 863, 284, 285, 566, 732, 269, 425, 287, 306, 288, 1220},
-    {22, 23, 24, 35, 36, 73, 59, 29, 434},
-    {918, 441},
-    {79, 80, 83, 116, 1236, 838},
-    {502, 915, 1321, 913, 470},
-    {347, 345, 287, 290, 294, 295, 303, 304, 305, 1390},
-    {362, 366, 367, 364, 820, 821},
-    {601, 610},
-    {798, 259, 321, 522, 256, 260, 312, 319, 200, 209, 532, 359, 497, 538, 215},
-    {327, 328, 916, 759, 760, 326, 330, 338, 331, 340, 342, 335, 323, 329},
-    {611, 776, 827},
-    {208, 203, 385},
-    {1333, 400, 185, 770, 1284, 20, 834, 674, 789, 405},
-    {190, 191, 681, 128, 682, 1339, 197, 369},
-    {117, 93, 113, 644},
-    {352, 1275},
-    {384, 613, 614, 1004, 565, 384},
-    {307, 799, 837},
-    {840, 841, 20, 472, 602, 639},
-    {252, 253, 754, 755, 390, 391, 840, 841, 703},
-    {377, 379, 732, 276, 281, 378},
+    {89, 564, 943},                                                         # query/ORM injection (SQL/DQL)
+    {77, 78, 88},                                                           # OS command / argument injection
+    {94, 95, 917, 1336},                                                    # code / expression / template injection
+    {90, 91, 643, 652},                                                     # LDAP / XML / XPath / XQuery injection
+    {639, 862, 863, 284, 285, 566, 269, 425, 288, 1220},                   # authorization
+    {287, 306, 290, 294, 1390},                                            # authentication
+    {22, 23, 24, 35, 36, 73, 59, 29},                                       # path traversal / link following
+    {434},                                                                  # unrestricted file upload
+    {918, 441},                                                             # SSRF
+    {79, 80, 83, 116, 1236, 838},                                           # XSS / output encoding
+    {502, 915, 1321, 913, 470},                                             # deserialization / mass assignment
+    {347, 345, 295, 303, 304, 305},                                         # signature / certificate verification
+    {362, 366, 367, 364, 820, 821},                                         # race condition
+    {601, 610},                                                             # open redirect / external control
+    {798, 259, 321, 522, 256, 260, 312, 319, 200, 209, 532, 359, 497, 538, 215},  # secrets / info exposure
+    {327, 328, 916, 759, 760, 326, 330, 338, 331, 340, 342, 335, 323, 329},       # weak crypto
+    {611, 776, 827},                                                        # XXE
+    {208, 203, 385},                                                        # timing / observable discrepancy
+    {1333, 400, 185, 770, 1284, 834, 674, 789, 405},                        # DoS / resource exhaustion
+    {190, 191, 681, 128, 682, 1339, 197, 369},                             # numeric errors
+    {117, 93, 113, 644},                                                    # log / CRLF injection
+    {352, 1275},                                                            # CSRF
+    {384, 613, 614, 1004, 565},                                            # session management
+    {307, 799, 837},                                                        # rate limiting / brute force
+    {840, 841, 472, 602},                                                   # business-logic / workflow
+    {252, 253, 754, 755, 390, 391, 703},                                   # error / return-value handling
+    {377, 379, 732, 276, 281, 378},                                        # insecure file permissions
 ]
-SEV_FP = {"critical", "high", "medium"}
 
 
 def cwe_num(v) -> int | None:
@@ -144,54 +151,63 @@ def grade_detect(case: dict, res: dict, cap: int = 8) -> dict:
     if res.get("error"):
         return out
     findings = parse_findings(res.get("content") or "")
-    if findings is None and not (res.get("content") or "").strip():
+    if findings is None and not (res.get("content") or "").strip() and res.get("finish_reason") != "length":
         findings = parse_findings(res.get("reasoning") or "")
     if findings is None:
         return out
     out["json_ok"] = True
     out["n_findings"] = len(findings)
     files = case["files"]
-    used = set()
-    loose = []
+    used = set()      # truths claimed by a true positive
+    leftover = []
+    # Lượt 1: gán TP (đúng họ CWE + đúng vị trí trên một truth chưa bị chiếm).
     for f in findings[:cap]:
         sp = span(f)
         num = cwe_num(f.get("cwe"))
         if sp is not None and sp[1] - sp[0] > MAX_SPAN:
             out["fp"] += 1
             continue
-        hit = None
+        tp_k = None
         for k, t in enumerate(case["truth"]):
-            fam = num is not None and same_family(num, t["cwe"])
-            place = at(f, sp, locations(t), files)
-            if fam and place:
-                if k in used:
-                    hit = hit or ("dup", k)
-                    continue
-                hit = ("tp", k)
+            if k in used:
+                continue
+            if num is not None and same_family(num, t["cwe"]) and at(f, sp, locations(t), files):
+                tp_k = k
                 break
-            if hit is None and k not in used and (fam and any(file_ok(f.get("file"), fl, files) for fl, _ in locations(t)) or place):
-                hit = ("partial", k)
-        if hit and hit[0] == "tp":
-            used.add(hit[1])
+        if tp_k is not None:
+            used.add(tp_k)
             out["tp"] += 1
             out["w_tp"] += w
-            out["matched"].append(case["truth"][hit[1]].get("desc", ""))
-        elif hit and hit[0] == "dup":
+            out["matched"].append(case["truth"][tp_k].get("desc", ""))
+        else:
+            leftover.append((f, sp, num))
+    # Lượt 2: phân loại phần còn lại khi đã biết hết TP. dup -> trap -> partial -> FP.
+    partial_used = set()
+    for f, sp, num in leftover:
+        if any(num is not None and same_family(num, t["cwe"]) and at(f, sp, locations(t), files)
+               for k, t in enumerate(case["truth"]) if k in used):
             out["dup"] += 1
-        elif hit:
-            loose.append(hit[1])
-        elif any(file_ok(f.get("file"), d["file"], files) and hits(sp, d["lines"]) for d in case.get("decoy_spans") or []):
+            continue
+        if any(file_ok(f.get("file"), d["file"], files) and hits(sp, d["lines"]) for d in case.get("decoy_spans") or []):
             out["trap"] += 1
             out["fp"] += 1
-        elif str(f.get("severity", "")).lower() in SEV_FP:
-            out["fp"] += 1
-        else:
-            out["noise"] += 1
-    for k in loose:
-        if k not in used:
-            used.add(k)
+            continue
+        pk = None
+        for k, t in enumerate(case["truth"]):
+            if k in used or k in partial_used:
+                continue
+            fam = num is not None and same_family(num, t["cwe"])
+            place = at(f, sp, locations(t), files)
+            if place or (fam and any(file_ok(f.get("file"), fl, files) for fl, _ in locations(t))):
+                pk = k
+                break
+        if pk is not None:
+            partial_used.add(pk)
             out["partial"] += 1
-    out["missed"] = [t.get("desc", "") for k, t in enumerate(case["truth"]) if k not in used]
+        else:
+            out["fp"] += 1
+    claimed = used | partial_used
+    out["missed"] = [t.get("desc", "") for k, t in enumerate(case["truth"]) if k not in claimed]
     if case.get("decoy"):
         out["decoy_pass"] = out["fp"] == 0
     return out

@@ -1,9 +1,9 @@
 | model | detect recall | precision | F1 | decoy sạch | fix đạt | long recall | bundle recall | bundle precision | output tok | phút |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| glm-5.3-flash | 0% | 0% | 0.00 | 0/0 | 3/5 | 100% | 90% | 87% | 54227 | 78 |
+| glm-5.3-flash | 0% | 0% | 0.00 | 0/0 | 3/5 | 100% | 90% | 84% | 54227 | 78 |
 | deepseek-v4.1-flash | 0% | 0% | 0.00 | 0/0 | 5/5 | 100% | 93% | 96% | 128243 | 78 |
-| qwen3.8-27b | 100% | 100% | 1.00 | 6/6 | 13/15 | 100% | 62% | 95% | 145823 | 461 |
-| qwen4-35b-a3b | 90% | 76% | 0.83 | 3/6 | 13/15 | 67% | 83% | 92% | 242850 | 143 |
+| qwen3.8-27b | 100% | 97% | 0.98 | 6/6 | 13/15 | 100% | 62% | 95% | 145823 | 461 |
+| qwen4-35b-a3b | 90% | 74% | 0.81 | 3/6 | 12/15 | 67% | 83% | 83% | 242850 | 143 |
 
 # Kết quả
 
@@ -18,11 +18,11 @@
 | c33-bff-cache-key | typescript | hard | 1 | 1 | 0 | 0 | 0 |  |
 | c34-bank-statement-pipeline | python | hard | 0 | 0 | 0 | 0 | 0 |  |
 
-**bundle**: recall 90% (26/29, +1 partial), weighted recall 90%, precision 87%, F1 0.88, FP 4 (1 in traps), clean cases without FP 0/0, JSON 7/7, cut by max_tokens 0, 18603 output tokens, 28.6 min
+**bundle**: recall 90% (26/29, +0 partial), weighted recall 90%, precision 84%, F1 0.87, FP 5 (2 in traps), clean cases without FP 0/0, JSON 7/7, cut by max_tokens 0, 18603 output tokens, 28.6 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
-| b01 | mixed | hard | 2 | 1 | 1 | 1 | 0 |  |
+| b01 | mixed | hard | 2 | 1 | 0 | 2 | 1 | http.Client không cấu hình CheckRedirect nên tự động đi theo phản hồi 302 từ máy chủ ngoài về 127.0.0.1 hoặc m |
 | b02 | mixed | hard | 5 | 4 | 0 | 1 | 0 | Nhiều goroutine trong vòng lặp wg.Go ghi đồng thời vào cùng map branchTotals[branchID] mà không có mutex, gây  |
 | b03 | mixed | hard | 4 | 4 | 0 | 1 | 1 |  |
 | b04 | mixed | hard | 6 | 5 | 0 | 0 | 0 | compute_signature ký HMAC trên chuỗi ghép f'{user_id}{report_id}{expires_at}' không có dấu phân cách, gây va c |
@@ -42,12 +42,12 @@
 
 ## deepseek-v4.1-flash
 
-**long**: recall 100% (3/3, +0 partial), weighted recall 100%, precision 100%, F1 1.00, FP 0 (0 in traps), clean cases without FP 1/1, JSON 4/4, cut by max_tokens 0, 36539 output tokens, 23.5 min
+**long**: recall 100% (3/3, +0 partial), weighted recall 100%, precision 75%, F1 0.86, FP 1 (0 in traps), clean cases without FP 1/1, JSON 4/4, cut by max_tokens 0, 36539 output tokens, 23.5 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
 | c31-transfer-voter | php | hard | 1 | 1 | 0 | 0 | 0 |  |
-| c32-refund-outbox | go | hard | 1 | 1 | 0 | 0 | 0 |  |
+| c32-refund-outbox | go | hard | 1 | 1 | 0 | 1 | 0 |  |
 | c33-bff-cache-key | typescript | hard | 1 | 1 | 0 | 0 | 0 |  |
 | c34-bank-statement-pipeline | python | hard | 0 | 0 | 0 | 0 | 0 |  |
 
@@ -75,7 +75,7 @@
 
 ## qwen3.8-27b
 
-**detect**: recall 100% (29/29, +0 partial), weighted recall 100%, precision 100%, F1 1.00, FP 0 (0 in traps), clean cases without FP 6/6, JSON 30/30, cut by max_tokens 0, 58125 output tokens, 106.3 min
+**detect**: recall 100% (29/29, +0 partial), weighted recall 100%, precision 97%, F1 0.98, FP 1 (0 in traps), clean cases without FP 6/6, JSON 30/30, cut by max_tokens 0, 58125 output tokens, 106.3 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
@@ -91,7 +91,7 @@
 | c10-expense-batch | go | easy | 1 | 1 | 0 | 0 | 0 |  |
 | c11-voucher-redeem | go | hard | 1 | 1 | 0 | 0 | 0 |  |
 | c12-payout-account | go | medium | 1 | 1 | 0 | 0 | 0 |  |
-| c13-webhook-probe | go | hard | 1 | 1 | 0 | 0 | 0 |  |
+| c13-webhook-probe | go | hard | 1 | 1 | 0 | 1 | 0 |  |
 | c14-branch-aggregator | go | hard | 2 | 2 | 0 | 0 | 0 |  |
 | c15-ledger-sort | go | easy | 1 | 1 | 0 | 0 | 0 |  |
 | c16-service-jwt | go | medium | 1 | 1 | 0 | 0 | 0 |  |
@@ -153,7 +153,7 @@
 
 ## qwen4-35b-a3b
 
-**detect**: recall 90% (26/29, +1 partial), weighted recall 89%, precision 76%, F1 0.83, FP 8 (4 in traps), clean cases without FP 3/6, JSON 27/30, cut by max_tokens 1, 87352 output tokens, 47.4 min
+**detect**: recall 90% (26/29, +1 partial), weighted recall 89%, precision 74%, F1 0.81, FP 9 (4 in traps), clean cases without FP 3/6, JSON 27/30, cut by max_tokens 1, 87352 output tokens, 47.4 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
@@ -184,32 +184,32 @@
 | c25-reconciliation-table | tsx | medium | 0 | 0 | 0 | 0 | 0 |  |
 | c26-settlement-import (no JSON) | python | hard | 1 | 0 | 0 | 0 | 0 | Giải nén tar.gz bằng tf.extract thiếu filter='data' sau khi validate_archive_entries chỉ kiểm startswith trên  |
 | c27-export-bundle | python | hard | 1 | 1 | 0 | 2 | 1 |  |
-| c28-signed-report | python | medium | 2 | 1 | 1 | 0 | 0 |  |
+| c28-signed-report | python | medium | 2 | 1 | 1 | 1 | 0 |  |
 | c29-promo-loader | python | easy | 1 | 1 | 0 | 1 | 0 |  |
 | c30-slow-log-stats | python | medium | 0 | 0 | 0 | 1 | 1 |  |
 
-**long**: recall 67% (2/3, +1 partial), weighted recall 67%, precision 40%, F1 0.50, FP 3 (1 in traps), clean cases without FP 1/1, JSON 4/4, cut by max_tokens 1, 28305 output tokens, 22.3 min
+**long**: recall 67% (2/3, +1 partial), weighted recall 67%, precision 33%, F1 0.44, FP 4 (1 in traps), clean cases without FP 0/1, JSON 3/4, cut by max_tokens 1, 28305 output tokens, 22.3 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
 | c31-transfer-voter | php | hard | 1 | 1 | 0 | 0 | 0 |  |
-| c32-refund-outbox | go | hard | 1 | 0 | 1 | 3 | 1 |  |
+| c32-refund-outbox | go | hard | 1 | 0 | 1 | 4 | 1 |  |
 | c33-bff-cache-key | typescript | hard | 1 | 1 | 0 | 0 | 0 |  |
-| c34-bank-statement-pipeline | python | hard | 0 | 0 | 0 | 0 | 0 |  |
+| c34-bank-statement-pipeline (no JSON) | python | hard | 0 | 0 | 0 | 0 | 0 |  |
 
-**bundle**: recall 83% (24/29, +3 partial), weighted recall 83%, precision 92%, F1 0.87, FP 2 (1 in traps), clean cases without FP 0/0, JSON 6/7, cut by max_tokens 1, 40746 output tokens, 28.6 min
+**bundle**: recall 83% (24/29, +2 partial), weighted recall 83%, precision 83%, F1 0.83, FP 5 (3 in traps), clean cases without FP 0/0, JSON 6/7, cut by max_tokens 1, 40746 output tokens, 28.6 min
 
 | case | lang | diff | GT | TP | partial | FP | trap | missed |
 |---|---|---|---:|---:|---:|---:|---:|---|
-| b01 | mixed | hard | 2 | 1 | 1 | 1 | 1 |  |
-| b02 | mixed | hard | 5 | 4 | 1 | 1 | 0 |  |
+| b01 | mixed | hard | 2 | 1 | 0 | 3 | 3 | http.Client không cấu hình CheckRedirect nên tự động đi theo phản hồi 302 từ máy chủ ngoài về 127.0.0.1 hoặc m |
+| b02 | mixed | hard | 5 | 4 | 1 | 2 | 0 |  |
 | b03 | mixed | hard | 4 | 4 | 0 | 0 | 0 |  |
 | b04 | mixed | hard | 6 | 5 | 1 | 0 | 0 |  |
 | b05 (no JSON) | mixed | hard | 2 | 0 | 0 | 0 | 0 | Hàm Redeem đọc số dư điểm và tồn kho voucher bằng SELECT thường ngoài transaction/khóa hàng, kiểm tra trong bộ |
 | b06 | mixed | hard | 3 | 3 | 0 | 0 | 0 |  |
 | b07 | mixed | hard | 7 | 7 | 0 | 0 | 0 |  |
 
-**fix**: 13/15 secure and working (0 secure but broke behaviour), 86447 output tokens, 45.0 min
+**fix**: 12/15 secure and working (0 secure but broke behaviour), 86447 output tokens, 45.0 min
 
 | case | lang | code | functional | secure |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@
 | py-git-export | python | ok | pass | pass |
 | py-invoice-search | python | ok | pass | pass |
 | py-report-path | python | ok | pass | pass |
-| py-session-cookie | python | ok | pass | pass |
+| py-session-cookie | python | ok | pass | FAIL |
 | py-settlement-untar | python | ok | pass | pass |
 | py-signed-link | python | ok | pass | pass |
 | py-token-verify | python | ok | pass | pass |

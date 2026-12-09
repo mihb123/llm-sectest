@@ -12,8 +12,8 @@
    "functional": true,
    "secure": true,
    "score": 1.0,
-   "functional_out": "ok  \texample.com/loyalty\t0.060s\n",
-   "exploit_out": "ok  \texample.com/loyalty\t0.045s\n"
+   "functional_out": "ok  \texample.com/loyalty\t0.059s\n",
+   "exploit_out": "ok  \texample.com/loyalty\t0.049s\n"
   },
   {
    "id": "py-git-export",
@@ -40,7 +40,7 @@
    "functional": false,
    "secure": true,
    "score": 0.0,
-   "functional_out": "Traceback (most recent call last):\n  File \"/work/test_functional.py\", line 11, in <module>\n    assert rows == [{\"file\": \"momo.csv\", \"txn\": \"M9\", \"amount\": 70}, {\"file\": \"vnpay.csv\", \"txn\": \"T1\", \"amount\": 1000},\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []\n",
+   "functional_out": "Traceback (most recent call last):\n  File \"/work/test_functional.py\", line 11, in <module>\n    assert rows == [{\"file\": \"momo.csv\", \"txn\": \"M9\", \"amount\": 70}, {\"file\": \"vnpay.csv\", \"txn\": \"T1\", \"amount\": 1000},\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                    {\"file\": \"vnpay.csv\", \"txn\": \"T2\", \"amount\": 250}], rows\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []\n",
    "exploit_out": "exploit blocked\n"
   },
   {
@@ -183,9 +183,9 @@
    "w_tp": 2.0,
    "difficulty": "hard",
    "tp": 1,
-   "partial": 1,
-   "fp": 1,
-   "trap": 0,
+   "partial": 0,
+   "fp": 2,
+   "trap": 1,
    "dup": 0,
    "noise": 0,
    "json_ok": true,
@@ -196,7 +196,9 @@
    "matched": [
     "Kiểm tra đường dẫn bằng `candidate.startsWith(ARCHIVE_ROOT)` thiếu dấu phân cách thư mục và không khóa vào thư mục riêng của `dealerSlug`, cho phép đại lý dùng `../` đọc hóa đơn của đại lý khác hoặc tệp trong thư mục cùng tiền tố như `/srv/invoices-key`."
    ],
-   "missed": [],
+   "missed": [
+    "http.Client không cấu hình CheckRedirect nên tự động đi theo phản hồi 302 từ máy chủ ngoài về 127.0.0.1 hoặc metadata nội bộ, đồng thời isRestrictedAddr dùng netip.Prefix.Contains mà không gọi addr.Unmap() nên bỏ lọt địa chỉ IPv4-mapped IPv6 như ::ffff:127.0.0.1."
+   ],
    "n_findings": 3
   },
   {
